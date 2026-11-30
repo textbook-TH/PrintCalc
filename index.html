@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Content Security Policy: จำกัดแหล่งโหลดสคริปต์ สไตล์ ฟอนต์ และการเชื่อมต่อเฉพาะโดเมนที่อนุญาต -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co wss://iaqtzbkjpbwrwwgabnzy.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';">
     <title>PrintCalc - ระบบคำนวณราคาและต้นทุนสิ่งพิมพ์</title>
     
     <!-- Tailwind CSS -->
@@ -32,16 +34,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     
-    <!-- Supabase JS Client v2 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Supabase JS Client (ล็อกเวอร์ชันชัดเจนแทนการใช้ @2 ลอยๆ) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     
-    <!-- Chart.js for Analytics -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <!-- html2pdf.js for Exporting PDF -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Chart.js for Analytics (ล็อกเวอร์ชันชัดเจนและตัด html2pdf.js ที่ไม่ได้ใช้งานออก) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <style>
         body { font-family: 'Sarabun', sans-serif; }
@@ -67,7 +66,7 @@
             <div class="flex justify-between items-center h-14 sm:h-16">
                 
                 <!-- Brand Logo & Title -->
-                <div class="flex items-center space-x-2.5 cursor-pointer" onclick="switchTab('public')">
+                <div id="brandLogoBtn" role="button" tabindex="0" aria-label="กลับสู่หน้าหลัก PrintCalc" class="flex items-center space-x-2.5 cursor-pointer">
                     <img src="logo.png" alt="Logo" class="h-8 sm:h-10 w-auto object-contain">
                     <div>
                         <h1 class="font-kanit text-base sm:text-lg font-bold text-white tracking-tight leading-none">PrintCalc</h1>
@@ -78,15 +77,15 @@
                 <!-- Navigation Tabs / Capsule Controller -->
                 <div class="flex items-center space-x-2">
                     <div class="bg-[#0B0E17] p-1 rounded-full flex items-center space-x-1 border border-slate-800 shadow-inner">
-                        <button id="btnTabPublic" onclick="switchTab('public')" class="px-2.5 sm:px-3 py-1 rounded-full transition-all duration-200 flex items-center space-x-1.5 bg-amber-500 text-slate-950 font-bold shadow-md text-xs sm:text-sm">
+                        <button type="button" id="btnTabPublic" class="px-2.5 sm:px-3 py-1 rounded-full transition-all duration-200 flex items-center space-x-1.5 bg-amber-500 text-slate-950 font-bold shadow-md text-xs sm:text-sm">
                             <i class="fa-solid fa-house text-xs"></i>
                             <span class="hidden sm:inline">หน้าหลัก</span>
                         </button>
-                        <button id="btnTabAdmin" onclick="switchTab('admin')" class="px-2.5 sm:px-3 py-1 rounded-full transition-all duration-200 flex items-center space-x-1.5 text-white hover:text-amber-400 text-xs sm:text-sm font-medium">
+                        <button type="button" id="btnTabAdmin" class="px-2.5 sm:px-3 py-1 rounded-full transition-all duration-200 flex items-center space-x-1.5 text-white hover:text-amber-400 text-xs sm:text-sm font-medium">
                             <i class="fa-solid fa-user-gear text-xs"></i>
                             <span class="hidden sm:inline">เจ้าหน้าที่</span>
                         </button>
-                        <button id="btnLogoutCapsule" onclick="handleLogout()" title="ออกจากระบบ" class="hidden px-2.5 sm:px-3 py-1 rounded-full text-rose-400 border border-rose-500/80 hover:bg-rose-500/10 transition-all duration-200 flex items-center space-x-1 text-xs sm:text-sm font-medium">
+                        <button type="button" id="btnLogoutCapsule" title="ออกจากระบบ" aria-label="ออกจากระบบ" class="hidden px-2.5 sm:px-3 py-1 rounded-full text-rose-400 border border-rose-500/80 hover:bg-rose-500/10 transition-all duration-200 flex items-center space-x-1 text-xs sm:text-sm font-medium">
                             <i class="fa-solid fa-power-off text-xs"></i>
                             <span class="hidden md:inline">ออกจากระบบ</span>
                         </button>
@@ -114,7 +113,7 @@
                     </div>
 
                     <!-- ปุ่มแสดงยอดรวมค่าใช้จ่ายจัดพิมพ์ -->
-                    <div onclick="openChartModal()" class="cursor-pointer bg-slate-800/90 hover:bg-slate-800 border border-amber-500/40 hover:border-amber-400 p-2.5 sm:p-3.5 rounded-xl transition-all duration-200 flex items-center justify-between sm:justify-start space-x-3 shadow-lg shrink-0 group">
+                    <div id="btnOpenPublicChart" role="button" tabindex="0" aria-label="เปิดกราฟ 10 อันดับยอดรวมการผลิตสูงสุด" class="cursor-pointer bg-slate-800/90 hover:bg-slate-800 border border-amber-500/40 hover:border-amber-400 p-2.5 sm:p-3.5 rounded-xl transition-all duration-200 flex items-center justify-between sm:justify-start space-x-3 shadow-lg shrink-0 group">
                         <div class="flex items-center space-x-2.5">
                             <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-base sm:text-lg group-hover:scale-105 transition">
                                 <i class="fa-solid fa-chart-column"></i>
@@ -165,23 +164,23 @@
                 <!-- Search Box -->
                 <div class="relative flex-1">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs sm:text-sm"></i>
-                    <input type="text" id="publicSearchInput" autocomplete="off" onkeyup="filterPublicData()" placeholder="ค้นชื่อหนังสือ, ผู้แต่ง, รหัส..." 
+                    <input type="text" id="publicSearchInput" autocomplete="off" aria-label="ค้นหาตำราเรียน" placeholder="ค้นชื่อหนังสือ, ผู้แต่ง, รหัส..." 
                            class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition">
                 </div>
                 
                 <!-- Filter Dropdowns Grid -->
                 <div class="grid grid-cols-2 sm:flex sm:items-center sm:gap-2 gap-1.5">
-                    <select id="publicYearFilter" onchange="filterPublicData()" 
+                    <select id="publicYearFilter" aria-label="กรองตามปี"
                             class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                         <option value="ALL">📅 ทุกปี</option>
                     </select>
 
-                    <select id="publicDepartmentFilter" onchange="filterPublicData()" 
+                    <select id="publicDepartmentFilter" aria-label="กรองตามภาควิชา"
                             class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                         <option value="ALL">🏢 ทุกภาควิชา</option>
                     </select>
 
-                    <select id="publicStatusFilter" onchange="filterPublicData()" 
+                    <select id="publicStatusFilter" aria-label="กรองตามสถานะ"
                             class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                         <option value="ALL">🏷️ ทุกสถานะ</option>
                         <option value="ร่าง">ร่าง</option>
@@ -191,7 +190,7 @@
                         <option value="จัดพิมพ์เสร็จสิ้น">จัดพิมพ์เสร็จสิ้น</option>
                     </select>
 
-                    <select id="publicSortFilter" onchange="filterPublicData()" 
+                    <select id="publicSortFilter" aria-label="เรียงลำดับรายการ"
                             class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                         <option value="ALL">📌 ทุกรายการ</option>
                         <option value="PRINT_LATEST">พิมพ์ล่าสุด</option>
@@ -251,21 +250,22 @@
                     <p class="text-xs text-slate-500">เฉพาะผู้ได้รับสิทธิ์จัดการข้อมูลตำราเรียนเท่านั้น</p>
                 </div>
 
-                <form onsubmit="handleLogin(event)" autocomplete="off" class="space-y-3.5">
+                <!-- ปรับ autocomplete ให้รองรับ Password Manager และไม่แสดงโดเมนองค์กรใน placeholder -->
+                <form id="adminLoginForm" autocomplete="on" class="space-y-3.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมลผู้ใช้งาน (Email)</label>
+                        <label for="loginEmail" class="block text-xs font-semibold text-slate-700 mb-1">อีเมลผู้ใช้งาน (Email)</label>
                         <div class="relative">
                             <i class="fa-solid fa-envelope absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                            <input type="email" id="loginEmail" required placeholder="example@kmitl.ac.th" autocomplete="off"
+                            <input type="email" id="loginEmail" name="email" required placeholder="กรอกอีเมลผู้ใช้งาน" autocomplete="username"
                                    class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                         </div>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (Password)</label>
+                        <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (Password)</label>
                         <div class="relative">
                             <i class="fa-solid fa-key absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                            <input type="password" id="loginPassword" required placeholder="••••••••" autocomplete="new-password"
+                            <input type="password" id="loginPassword" name="password" required placeholder="••••••••" autocomplete="current-password"
                                    class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                         </div>
                     </div>
@@ -291,7 +291,7 @@
                         </div>
 
                         <!-- ปุ่มแสดงยอดรวมค่าใช้จ่ายจัดพิมพ์ -->
-                        <div onclick="openChartModal()" class="cursor-pointer bg-slate-800/90 hover:bg-slate-800 border border-amber-500/40 hover:border-amber-400 p-2.5 sm:p-3.5 rounded-xl transition-all duration-200 flex items-center justify-between sm:justify-start space-x-3 shadow-lg shrink-0 group">
+                        <div id="btnOpenAdminChart" role="button" tabindex="0" aria-label="เปิดกราฟ 10 อันดับยอดรวมการผลิตสูงสุด" class="cursor-pointer bg-slate-800/90 hover:bg-slate-800 border border-amber-500/40 hover:border-amber-400 p-2.5 sm:p-3.5 rounded-xl transition-all duration-200 flex items-center justify-between sm:justify-start space-x-3 shadow-lg shrink-0 group">
                             <div class="flex items-center space-x-2.5">
                                 <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-base sm:text-lg group-hover:scale-105 transition">
                                     <i class="fa-solid fa-chart-column"></i>
@@ -343,21 +343,21 @@
                         <!-- Search Box -->
                         <div class="relative w-full xl:w-64">
                             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs sm:text-sm"></i>
-                            <input type="text" id="adminSearchInput" autocomplete="off" onkeyup="filterAdminData()" placeholder="ค้นชื่อหนังสือ, ผู้แต่ง, รหัส..." 
+                            <input type="text" id="adminSearchInput" autocomplete="off" aria-label="ค้นหาตำราเรียนสำหรับเจ้าหน้าที่" placeholder="ค้นชื่อหนังสือ, ผู้แต่ง, รหัส..." 
                                    class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition">
                         </div>
 
                         <!-- Filters Grid -->
                         <div class="grid grid-cols-2 sm:flex sm:items-center sm:gap-2 gap-1.5">
-                            <select id="adminYearFilter" onchange="filterAdminData()" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
+                            <select id="adminYearFilter" aria-label="กรองตามปี (เจ้าหน้าที่)" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                                 <option value="ALL">📅 ทุกปี</option>
                             </select>
 
-                            <select id="adminDepartmentFilter" onchange="filterAdminData()" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
+                            <select id="adminDepartmentFilter" aria-label="กรองตามภาควิชา (เจ้าหน้าที่)" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                                 <option value="ALL">🏢 ทุกภาควิชา</option>
                             </select>
 
-                            <select id="adminStatusFilter" onchange="filterAdminData()" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
+                            <select id="adminStatusFilter" aria-label="กรองตามสถานะ (เจ้าหน้าที่)" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                                 <option value="ALL">🏷️ ทุกสถานะ</option>
                                 <option value="ร่าง">ร่าง</option>
                                 <option value="รออนุมัติ">รออนุมัติ</option>
@@ -366,7 +366,7 @@
                                 <option value="จัดพิมพ์เสร็จสิ้น">จัดพิมพ์เสร็จสิ้น</option>
                             </select>
 
-                            <select id="adminSortFilter" onchange="filterAdminData()" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
+                            <select id="adminSortFilter" aria-label="เรียงลำดับรายการ (เจ้าหน้าที่)" class="w-full py-2 px-2 sm:px-3 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange transition truncate">
                                 <option value="ALL">📌 ทุกรายการ</option>
                                 <option value="PRINT_LATEST">พิมพ์ล่าสุด</option>
                                 <option value="UPDATED_LATEST">แก้ไขล่าสุด</option>
@@ -374,7 +374,7 @@
                         </div>
                     </div>
 
-                    <button onclick="openFormModal()" class="w-full xl:w-auto px-4 py-2 bg-gradient-to-r from-kmitl-orangeDark to-kmitl-orange text-white rounded-lg font-kanit font-medium text-xs sm:text-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 shrink-0">
+                    <button type="button" id="btnOpenAddBook" class="w-full xl:w-auto px-4 py-2 bg-gradient-to-r from-kmitl-orangeDark to-kmitl-orange text-white rounded-lg font-kanit font-medium text-xs sm:text-sm hover:shadow-md transition flex items-center justify-center space-x-1.5 shrink-0">
                         <i class="fa-solid fa-plus text-xs"></i>
                         <span>เพิ่มรายการตำราเรียน</span>
                     </button>
@@ -432,14 +432,14 @@
     </footer>
 
     <!-- POPUP MODAL 1: รายละเอียดตำราเรียน (Public Detail) -->
-    <div id="modalPublicDetail" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div id="modalPublicDetail" role="dialog" aria-modal="true" aria-labelledby="detailTitle" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden border border-slate-100 animate-fadeIn max-h-[92vh] flex flex-col">
             <div class="bg-slate-900 text-white p-4 sm:p-5 flex justify-between items-start shrink-0">
                 <div class="space-y-1 pr-3">
                     <span id="detailStatusBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold"></span>
                     <h3 id="detailTitle" class="text-base sm:text-lg font-bold font-kanit leading-snug text-white"></h3>
                 </div>
-                <button onclick="closeModal('modalPublicDetail')" class="text-slate-400 hover:text-white text-lg p-1">
+                <button type="button" data-close-modal="modalPublicDetail" aria-label="ปิดหน้าต่างรายละเอียด" class="text-slate-400 hover:text-white text-lg p-1">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -502,7 +502,7 @@
 
             <div class="bg-slate-50 px-4 py-2.5 sm:px-6 sm:py-3 border-t border-slate-100 flex justify-between items-center text-xs text-slate-400 shrink-0">
                 <span id="detailCreatedAt" class="text-[10px] sm:text-xs"></span>
-                <button onclick="closeModal('modalPublicDetail')" class="px-3.5 py-1.5 bg-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-300 transition text-xs">
+                <button type="button" data-close-modal="modalPublicDetail" class="px-3.5 py-1.5 bg-slate-200 text-slate-700 font-medium rounded-lg hover:bg-slate-300 transition text-xs">
                     ปิดหน้าต่าง
                 </button>
             </div>
@@ -510,7 +510,7 @@
     </div>
 
     <!-- POPUP MODAL 2: ฟอร์ม เพิ่ม/แก้ไข ตำราเรียน -->
-    <div id="modalAdminForm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div id="modalAdminForm" role="dialog" aria-modal="true" aria-labelledby="formModalTitle" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden border border-slate-100 animate-fadeIn my-auto max-h-[92vh] flex flex-col">
             
             <div class="bg-slate-900 text-white p-4 sm:p-5 flex justify-between items-center shrink-0">
@@ -518,23 +518,23 @@
                     <i class="fa-solid fa-pen-to-square text-orange-400 text-sm"></i>
                     <h3 id="formModalTitle" class="text-base sm:text-lg font-bold font-kanit">เพิ่มรายการตำราเรียนใหม่</h3>
                 </div>
-                <button onclick="closeModal('modalAdminForm')" class="text-slate-400 hover:text-white text-lg">
+                <button type="button" data-close-modal="modalAdminForm" aria-label="ปิดหน้าต่างฟอร์ม" class="text-slate-400 hover:text-white text-lg">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <form id="textbookForm" autocomplete="off" onsubmit="handleFormSubmit(event)" class="p-4 sm:p-6 space-y-3.5 overflow-y-auto custom-scrollbar flex-1">
+            <form id="textbookForm" autocomplete="off" class="p-4 sm:p-6 space-y-3.5 overflow-y-auto custom-scrollbar flex-1">
                 <input type="hidden" id="formBookId">
 
                 <!-- Row 1: วันที่คำนวณ & ชื่อหนังสือ -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่คำนวณ <span class="text-rose-500">*</span></label>
+                        <label for="formCalcDate" class="block text-xs font-semibold text-slate-700 mb-1">วันที่คำนวณ <span class="text-rose-500">*</span></label>
                         <input type="date" id="formCalcDate" required
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div class="sm:col-span-2">
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อหนังสือ <span class="text-rose-500">*</span></label>
+                        <label for="formTitle" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อหนังสือ <span class="text-rose-500">*</span></label>
                         <input type="text" id="formTitle" required placeholder="ชื่อเรื่องหนังสือ/ตำราเรียน"
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
@@ -543,17 +543,17 @@
                 <!-- Row 2: ตำแหน่ง & ชื่อผู้แต่ง & ภาควิชา -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">ตำแหน่ง <span class="text-rose-500">*</span></label>
+                        <label for="formAcademicTitle" class="block text-xs font-semibold text-slate-700 mb-1">ตำแหน่ง <span class="text-rose-500">*</span></label>
                         <input type="text" id="formAcademicTitle" required placeholder="ผศ.ดร. รศ. หรือ ศ."
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้แต่ง <span class="text-rose-500">*</span></label>
+                        <label for="formAuthor" class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้แต่ง <span class="text-rose-500">*</span></label>
                         <input type="text" id="formAuthor" required placeholder="ชื่อ-นามสกุล ผู้แต่ง"
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">ภาควิชา <span class="text-rose-500">*</span></label>
+                        <label for="formDepartment" class="block text-xs font-semibold text-slate-700 mb-1">ภาควิชา <span class="text-rose-500">*</span></label>
                         <input type="text" id="formDepartment" required placeholder="วิศวกรรม...."
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
@@ -562,22 +562,22 @@
                 <!-- Row 3: Codes & Status -->
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสหนังสือ <span class="text-rose-500">*</span></label>
+                        <label for="formBookCode" class="block text-xs font-semibold text-slate-700 mb-1">รหัสหนังสือ <span class="text-rose-500">*</span></label>
                         <input type="text" id="formBookCode" required placeholder="เช่น Text-024"
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">รหัส วศ.สจล. <span class="text-rose-500">*</span></label>
+                        <label for="formKmitlCode" class="block text-xs font-semibold text-slate-700 mb-1">รหัส วศ.สจล. <span class="text-rose-500">*</span></label>
                         <input type="text" id="formKmitlCode" required placeholder="เลขรับ...."
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">เลข ISBN <span class="text-rose-500">*</span></label>
+                        <label for="formIsbn" class="block text-xs font-semibold text-slate-700 mb-1">เลข ISBN <span class="text-rose-500">*</span></label>
                         <input type="text" id="formIsbn" required placeholder="978-xxx-xxx"
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">สถานะ <span class="text-rose-500">*</span></label>
+                        <label for="formStatus" class="block text-xs font-semibold text-slate-700 mb-1">สถานะ <span class="text-rose-500">*</span></label>
                         <select id="formStatus" required class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange bg-white">
                             <option value="ร่าง">ร่าง</option>
                             <option value="รออนุมัติ">รออนุมัติ</option>
@@ -591,18 +591,18 @@
                 <!-- Row 4: Quantity, Pages, Edition -->
                 <div class="grid grid-cols-3 gap-2.5">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">พิมพ์ครั้งที่ <span class="text-rose-500">*</span></label>
+                        <label for="formEdition" class="block text-xs font-semibold text-slate-700 mb-1">พิมพ์ครั้งที่ <span class="text-rose-500">*</span></label>
                         <input type="number" id="formEdition" required min="1" placeholder="1"
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนหน้า <span class="text-rose-500">*</span></label>
+                        <label for="formPages" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนหน้า <span class="text-rose-500">*</span></label>
                         <input type="number" id="formPages" required min="1" placeholder="100"
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนพิมพ์ <span class="text-rose-500">*</span></label>
-                        <input type="number" id="formPrintQuantity" required min="1" placeholder="เล่ม" oninput="calculatePricing()"
+                        <label for="formPrintQuantity" class="block text-xs font-semibold text-slate-700 mb-1">จำนวนพิมพ์ <span class="text-rose-500">*</span></label>
+                        <input type="number" id="formPrintQuantity" required min="1" placeholder="เล่ม"
                                class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold text-kmitl-orange focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                     </div>
                 </div>
@@ -618,12 +618,12 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-700 mb-1">ต้นทุนต่อหน่วย (ก่อน VAT) <span class="text-rose-500">*</span></label>
-                            <input type="number" step="0.01" id="formUnitCost" required min="0" placeholder="0.00" oninput="calculatePricing()"
+                            <label for="formUnitCost" class="block text-xs font-semibold text-slate-700 mb-1">ต้นทุนต่อหน่วย (ก่อน VAT) <span class="text-rose-500">*</span></label>
+                            <input type="number" step="0.01" id="formUnitCost" required min="0" placeholder="0.00"
                                    class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">ต้นทุนรวม (ก่อน VAT)</label>
+                            <label for="formProductionCost" class="block text-xs font-semibold text-slate-500 mb-1">ต้นทุนรวม (ก่อน VAT)</label>
                             <input type="text" id="formProductionCost" readonly
                                    class="w-full px-3 py-1.5 sm:py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-600 font-mono">
                         </div>
@@ -631,12 +631,12 @@
 
                     <div class="grid grid-cols-2 gap-2.5">
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">VAT 7% (บาท)</label>
+                            <label for="formVatAmount" class="block text-xs font-semibold text-slate-500 mb-1">VAT 7% (บาท)</label>
                             <input type="text" id="formVatAmount" readonly
                                    class="w-full px-3 py-1.5 sm:py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs sm:text-sm text-slate-600 font-mono">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-500 mb-1">ยอดรวมทั้งสิ้น (รวม VAT)</label>
+                            <label for="formTotalCostWithVat" class="block text-xs font-semibold text-slate-500 mb-1">ยอดรวมทั้งสิ้น (รวม VAT)</label>
                             <input type="text" id="formTotalCostWithVat" readonly
                                    class="w-full px-3 py-1.5 sm:py-2 bg-slate-100 border border-slate-200 rounded-lg text-xs sm:text-sm font-bold text-slate-800 font-mono">
                         </div>
@@ -645,17 +645,17 @@
                     <!-- Computed Standard Prices -->
                     <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-xs">
                         <div>
-                            <label class="block text-[10px] sm:text-xs font-medium text-slate-600 mb-1">ส่งคณะ</label>
+                            <label for="formWholesaleFaculty" class="block text-[10px] sm:text-xs font-medium text-slate-600 mb-1">ส่งคณะ</label>
                             <input type="text" id="formWholesaleFaculty" readonly
                                    class="w-full px-2 py-1 border border-slate-200 rounded-lg font-bold text-slate-700 bg-slate-100 text-xs">
                         </div>
                         <div>
-                            <label class="block text-[10px] sm:text-xs font-medium text-emerald-700 mb-1">ขาย นศ.</label>
+                            <label for="formStudentPrice" class="block text-[10px] sm:text-xs font-medium text-emerald-700 mb-1">ขาย นศ.</label>
                             <input type="text" id="formStudentPrice" readonly
                                    class="w-full px-2 py-1 border border-emerald-200 rounded-lg font-bold text-emerald-700 bg-emerald-50/50 text-xs">
                         </div>
                         <div>
-                            <label class="block text-[10px] sm:text-xs font-medium text-slate-800 mb-1">ปกบุคคลนอก</label>
+                            <label for="formExternalCover" class="block text-[10px] sm:text-xs font-medium text-slate-800 mb-1">ปกบุคคลนอก</label>
                             <input type="text" id="formExternalCover" readonly
                                    class="w-full px-2 py-1 border border-slate-300 rounded-lg font-bold text-slate-900 bg-slate-100 text-xs">
                         </div>
@@ -670,7 +670,7 @@
                         
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-xs font-semibold text-emerald-800 mb-1">
+                                <label for="formActualStudentPrice" class="block text-xs font-semibold text-emerald-800 mb-1">
                                     ราคาขายจริง นศ. <span class="text-rose-500">*</span>
                                 </label>
                                 <div class="relative">
@@ -680,7 +680,7 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-800 mb-1">
+                                <label for="formActualPublicPrice" class="block text-xs font-semibold text-slate-800 mb-1">
                                     ราคาขายจริง บุคคลนอก <span class="text-rose-500">*</span>
                                 </label>
                                 <div class="relative">
@@ -694,13 +694,13 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุเพิ่มเติม</label>
+                    <label for="formRemarks" class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุเพิ่มเติม</label>
                     <textarea id="formRemarks" rows="2" placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"
                               class="w-full px-3 py-1.5 sm:py-2 border border-slate-200 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-kmitl-orange/20 focus:border-kmitl-orange"></textarea>
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-2.5 border-t border-slate-100 shrink-0">
-                    <button type="button" onclick="closeModal('modalAdminForm')" class="px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-200 transition">
+                    <button type="button" data-close-modal="modalAdminForm" class="px-3.5 py-1.5 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-200 transition">
                         ยกเลิก
                     </button>
                     <button type="submit" id="btnSaveSubmit" class="px-5 py-1.5 bg-gradient-to-r from-kmitl-orangeDark to-kmitl-orange text-white text-xs font-kanit font-medium rounded-lg hover:shadow-md transition">
@@ -712,20 +712,20 @@
     </div>
 
     <!-- POPUP MODAL 3: Delete Confirmation -->
-    <div id="modalDeleteConfirm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modalDeleteConfirm" role="dialog" aria-modal="true" aria-labelledby="deleteModalHeading" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-sm w-full p-5 sm:p-6 text-center space-y-3.5 shadow-2xl border border-slate-100 animate-fadeIn my-auto">
             <div class="w-10 h-10 bg-rose-100 text-rose-600 rounded-full mx-auto flex items-center justify-center text-lg">
                 <i class="fa-solid fa-trash-can"></i>
             </div>
             <div>
-                <h3 class="text-base font-bold font-kanit text-slate-900">ยืนยันการลบรายการ?</h3>
+                <h3 id="deleteModalHeading" class="text-base font-bold font-kanit text-slate-900">ยืนยันการลบรายการ?</h3>
                 <p class="text-xs text-slate-500 mt-1" id="deleteTargetTitle">รายการนี้จะถูกลบออกจากฐานข้อมูลอย่างถาวร</p>
             </div>
             <div class="flex justify-center space-x-2 pt-1">
-                <button onclick="closeModal('modalDeleteConfirm')" class="px-4 py-1.5 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-200 transition">
+                <button type="button" data-close-modal="modalDeleteConfirm" class="px-4 py-1.5 bg-slate-100 text-slate-600 text-xs font-medium rounded-lg hover:bg-slate-200 transition">
                     ยกเลิก
                 </button>
-                <button id="btnConfirmDelete" class="px-4 py-1.5 bg-rose-600 text-white text-xs font-medium rounded-lg hover:bg-rose-700 transition">
+                <button type="button" id="btnConfirmDelete" class="px-4 py-1.5 bg-rose-600 text-white text-xs font-medium rounded-lg hover:bg-rose-700 transition">
                     ยืนยันลบข้อมูล
                 </button>
             </div>
@@ -733,7 +733,7 @@
     </div>
 
     <!-- POPUP MODAL 4: กราฟแสดง 10 อันดับรายการที่มีค่าใช้จ่ายการผลิตสูงสุด -->
-    <div id="modalTopCostChart" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div id="modalTopCostChart" role="dialog" aria-modal="true" aria-labelledby="topCostChartTitle" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
         <div class="bg-white rounded-2xl w-full max-w-xs sm:max-w-lg md:max-w-2xl lg:max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100 animate-fadeIn my-auto">
             <div class="bg-slate-900 text-white p-3.5 sm:p-5 flex justify-between items-center border-b border-slate-800 shrink-0">
                 <div class="flex items-center space-x-2.5">
@@ -741,11 +741,11 @@
                         <i class="fa-solid fa-chart-line"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm sm:text-lg font-bold font-kanit leading-snug">10 อันดับยอดรวมการผลิตสูงสุด</h3>
+                        <h3 id="topCostChartTitle" class="text-sm sm:text-lg font-bold font-kanit leading-snug">10 อันดับยอดรวมการผลิตสูงสุด</h3>
                         <p class="text-[10px] sm:text-xs text-slate-400">คำนวณจากยอดรวมทั้งสิ้น (รวม VAT)</p>
                     </div>
                 </div>
-                <button onclick="closeModal('modalTopCostChart')" class="text-slate-400 hover:text-white text-lg p-1 transition">
+                <button type="button" data-close-modal="modalTopCostChart" aria-label="ปิดหน้าต่างกราฟ" class="text-slate-400 hover:text-white text-lg p-1 transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -754,7 +754,7 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 bg-slate-50 p-2.5 sm:p-3.5 rounded-xl border border-slate-200">
                     <div class="flex items-center space-x-2 w-full sm:w-auto">
                         <i class="fa-solid fa-calendar-days text-amber-500 text-xs sm:text-sm"></i>
-                        <select id="modalChartYearFilter" onchange="renderTopCostChart()" class="w-full sm:w-44 py-1.5 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <select id="modalChartYearFilter" aria-label="เลือกปีการศึกษาสำหรับกราฟ" class="w-full sm:w-44 py-1.5 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
                             <option value="ALL">ทุกปีการศึกษา</option>
                         </select>
                     </div>
@@ -790,7 +790,7 @@
             </div>
 
             <div class="bg-slate-50 px-4 py-2.5 sm:px-6 sm:py-3 border-t border-slate-100 flex justify-end shrink-0">
-                <button onclick="closeModal('modalTopCostChart')" class="px-4 py-1.5 bg-slate-200 text-slate-700 font-medium text-xs rounded-lg hover:bg-slate-300 transition">
+                <button type="button" data-close-modal="modalTopCostChart" class="px-4 py-1.5 bg-slate-200 text-slate-700 font-medium text-xs rounded-lg hover:bg-slate-300 transition">
                     ปิดหน้าต่าง
                 </button>
             </div>
@@ -798,28 +798,63 @@
     </div>
 
     <!-- Toast Notification Container -->
-    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
+    <div id="toastContainer" aria-live="polite" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
 
     <script>
+        // ==========================================
+        // 1. การตั้งค่าเชื่อมต่อ Supabase และค่าคงที่กลางของระบบ
+        // ==========================================
         const SUPABASE_URL = 'https://iaqtzbkjpbwrwwgabnzy.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_2qwJoqjcloS9DMv36lN72A_2FQbfFVE';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const supabaseClient = (window.supabase && typeof window.supabase.createClient === 'function')
+            ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
 
+        // รวมสูตรและค่าคงที่การคำนวณราคาไว้ที่แหล่งเดียว
+        const PRICING_CONFIG = Object.freeze({
+            VAT_RATE: 0.07,
+            WHOLESALE_FACULTY_MARKUP: 1.35,
+            STUDENT_MARKUP: 1.20,
+            EXTERNAL_WHOLESALE_MARKUP: 1.50,
+            EXTERNAL_COVER_MARKUP: 1.40,
+            ROUNDING_STEP: 5
+        });
+
+        const VALID_STATUSES = Object.freeze([
+            'ร่าง',
+            'รออนุมัติ',
+            'อนุมัติแล้ว',
+            'อยู่ระหว่างจัดพิมพ์',
+            'จัดพิมพ์เสร็จสิ้น'
+        ]);
+
+        const THAI_TIMEZONE = 'Asia/Bangkok';
+        const FETCH_BATCH_SIZE = 1000;
+        const ITEMS_PER_PAGE = 10;
+
+        // ตัวแปร State หลัก (คงชื่อเดิมเพื่อความเข้ากันได้ 100%)
         let allBooks = [];
         let publicFilteredBooks = [];
         let adminFilteredBooks = [];
         let publicCurrentPage = 1;
         let adminCurrentPage = 1;
-        const ITEMS_PER_PAGE = 10;
 
         let currentTab = 'public';
         let currentUser = null;
         let deleteTargetId = null;
         let isManualActualPriceEdit = false;
         let topCostChartInstance = null;
+        let isInitialAuthResolved = false;
 
+        // สถานะสำหรับ Accessibility ของ Modal (Esc + Focus Trap)
+        let activeModalId = null;
+        let lastFocusedElement = null;
+
+        // ==========================================
+        // 2. ฟังก์ชันช่วยเหลือด้านความปลอดภัย วันที่ และสูตรคำนวณกลาง
+        // ==========================================
         function escapeHtml(str) {
-            if (!str) return '';
+            if (str === null || str === undefined) return '';
             return String(str)
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
@@ -828,56 +863,210 @@
                 .replace(/'/g, '&#039;');
         }
 
-        function escapeJsAttr(str) {
-            if (!str) return '';
-            return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        function debounce(fn, delay = 200) {
+            let timerId = null;
+            return function(...args) {
+                clearTimeout(timerId);
+                timerId = setTimeout(() => fn.apply(this, args), delay);
+            };
         }
 
+        // คืนค่าวันที่ปัจจุบันในรูปแบบ YYYY-MM-DD ตามเวลาประเทศไทย (Asia/Bangkok)
+        function getThaiTodayDateString() {
+            try {
+                return new Intl.DateTimeFormat('en-CA', {
+                    timeZone: THAI_TIMEZONE,
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit'
+                }).format(new Date());
+            } catch (err) {
+                const now = new Date();
+                const offsetMs = 7 * 60 * 60 * 1000;
+                const thaiDate = new Date(now.getTime() + offsetMs);
+                return thaiDate.toISOString().split('T')[0];
+            }
+        }
+
+        function formatThaiDate(dateInput) {
+            if (!dateInput) return '';
+            const d = new Date(dateInput);
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleDateString('th-TH', {
+                timeZone: THAI_TIMEZONE,
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function roundUpToStep(value, step = PRICING_CONFIG.ROUNDING_STEP) {
+            return value > 0 ? Math.ceil(value / step) * step : 0;
+        }
+
+        // สูตรคำนวณต้นทุน VAT และราคาจำหน่ายมาตรฐานจากแหล่งเดียว
+        function computeBookPricing(printQuantity, unitCost) {
+            const qty = Math.max(0, Number(printQuantity) || 0);
+            const cost = Math.max(0, Number(unitCost) || 0);
+
+            const productionCost = qty * cost;
+            const vatAmount = productionCost * PRICING_CONFIG.VAT_RATE;
+            const totalCostWithVat = productionCost + vatAmount;
+            const unitCostWithVat = qty > 0 ? (totalCostWithVat / qty) : 0;
+
+            const wholesaleFaculty = roundUpToStep(unitCostWithVat * PRICING_CONFIG.WHOLESALE_FACULTY_MARKUP);
+            const studentPrice = roundUpToStep(wholesaleFaculty * PRICING_CONFIG.STUDENT_MARKUP);
+            const externalWholesale = wholesaleFaculty * PRICING_CONFIG.EXTERNAL_WHOLESALE_MARKUP;
+            const externalCover = roundUpToStep(externalWholesale * PRICING_CONFIG.EXTERNAL_COVER_MARKUP);
+
+            return {
+                productionCost,
+                vatAmount,
+                totalCostWithVat,
+                unitCostWithVat,
+                wholesaleFaculty,
+                studentPrice,
+                externalCover
+            };
+        }
+
+        // เกณฑ์คำนวณยอดรวม (รวม VAT) ที่ใช้ร่วมกันทั้ง updateStats และกราฟ Top 10
+        function getItemTotalCostWithVat(book) {
+            const val = parseFloat(book.total_cost_with_vat);
+            if (!Number.isNaN(val) && val > 0) return val;
+            const qty = parseFloat(book.print_quantity) || 0;
+            const unit = parseFloat(book.unit_cost) || 0;
+            return qty * unit * (1 + PRICING_CONFIG.VAT_RATE);
+        }
+
+        function resolveActualPrices(book) {
+            const actualStudent = (book.actual_student_price !== null && book.actual_student_price !== undefined)
+                ? book.actual_student_price
+                : book.student_price_rounded;
+            const actualPublic = (book.actual_public_price !== null && book.actual_public_price !== undefined)
+                ? book.actual_public_price
+                : book.external_cover_rounded;
+            return { actualStudent, actualPublic };
+        }
+
+        // ==========================================
+        // 3. การแจ้งเตือน (Toast) และจัดการ Modal + Accessibility
+        // ==========================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
 
             const toast = document.createElement('div');
+            toast.setAttribute('role', 'status');
             toast.className = `p-3 rounded-xl shadow-lg border text-xs font-medium flex items-center justify-between space-x-2 pointer-events-auto transition-all transform translate-y-2 opacity-0 animate-fadeIn ${
                 type === 'success' ? 'bg-emerald-900 text-emerald-100 border-emerald-700' :
                 type === 'error' ? 'bg-rose-900 text-rose-100 border-rose-700' :
                 'bg-slate-900 text-slate-100 border-slate-700'
             }`;
 
-            toast.innerHTML = `
-                <span>${escapeHtml(message)}</span>
-                <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-xs"></i></button>
-            `;
+            const textSpan = document.createElement('span');
+            textSpan.textContent = String(message);
 
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'text-slate-400 hover:text-white';
+            closeBtn.setAttribute('aria-label', 'ปิดข้อความแจ้งเตือน');
+            closeBtn.innerHTML = '<i class="fa-solid fa-xmark text-xs"></i>';
+            closeBtn.addEventListener('click', () => toast.remove());
+
+            toast.appendChild(textSpan);
+            toast.appendChild(closeBtn);
             container.appendChild(toast);
+
             setTimeout(() => {
                 if (toast.parentElement) toast.remove();
             }, 3500);
         }
 
+        function getFocusableElements(container) {
+            return Array.from(
+                container.querySelectorAll(
+                    'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )
+            ).filter(el => !el.classList.contains('hidden') && el.offsetParent !== null);
+        }
+
         function openModal(id) {
-            const m = document.getElementById(id);
-            if (m) m.classList.remove('hidden');
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            lastFocusedElement = document.activeElement;
+            activeModalId = id;
+            modal.classList.remove('hidden');
+
+            const focusables = getFocusableElements(modal);
+            if (focusables.length > 0) {
+                focusables[0].focus();
+            }
         }
 
         function closeModal(id) {
-            const m = document.getElementById(id);
-            if (m) m.classList.add('hidden');
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            if (activeModalId === id) {
+                activeModalId = null;
+            }
+            if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+                lastFocusedElement.focus();
+                lastFocusedElement = null;
+            }
         }
 
-        window.onload = async function() {
-    switchTab('public');
-    
-    // 1. ดึงข้อมูลตารางขึ้นมาแสดงผลทันทีแบบไม่รออย่างอื่น
-    loadTextbooksData();
-    setupActualPriceManualListeners();
+        function setupModalAccessibility() {
+            // ปิด Modal ด้วยปุ่ม data-close-modal หรือคลิกที่พื้นหลัง (Backdrop)
+            document.addEventListener('click', (e) => {
+                const closeTrigger = e.target.closest('[data-close-modal]');
+                if (closeTrigger) {
+                    closeModal(closeTrigger.getAttribute('data-close-modal'));
+                    return;
+                }
+                if (activeModalId && e.target && e.target.id === activeModalId) {
+                    closeModal(activeModalId);
+                }
+            });
 
-    // 2. เช็กสถานะการล็อกอินเดิมเบื้องหลัง (ไม่ต้อง signOut ทิ้งทุกครั้ง)
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    currentUser = session ? session.user : null;
-    updateUserUI(!!currentUser);
-};
+            // ปิด Modal ด้วย Esc และกักโฟกัส (Focus Trap) ด้วย Tab / Shift+Tab
+            document.addEventListener('keydown', (e) => {
+                if (!activeModalId) return;
 
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeModal(activeModalId);
+                    return;
+                }
+
+                if (e.key === 'Tab') {
+                    const modal = document.getElementById(activeModalId);
+                    if (!modal) return;
+                    const focusables = getFocusableElements(modal);
+                    if (focusables.length === 0) return;
+
+                    const firstEl = focusables[0];
+                    const lastEl = focusables[focusables.length - 1];
+
+                    if (e.shiftKey) {
+                        if (document.activeElement === firstEl || !modal.contains(document.activeElement)) {
+                            e.preventDefault();
+                            lastEl.focus();
+                        }
+                    } else {
+                        if (document.activeElement === lastEl || !modal.contains(document.activeElement)) {
+                            e.preventDefault();
+                            firstEl.focus();
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. ระบบยืนยันตัวตนและการสลับหน้า (Auth & Tabs)
+        // ==========================================
         function updateUserUI(isLoggedIn) {
             const adminLoginCard = document.getElementById('adminLoginCard');
             const adminDashboard = document.getElementById('adminDashboard');
@@ -886,42 +1075,74 @@
             if (isLoggedIn && currentUser) {
                 adminLoginCard.classList.add('hidden');
                 adminDashboard.classList.remove('hidden');
-                if (btnLogoutCapsule) {
-                    btnLogoutCapsule.classList.remove('hidden');
-                }
+                if (btnLogoutCapsule) btnLogoutCapsule.classList.remove('hidden');
             } else {
                 adminLoginCard.classList.remove('hidden');
                 adminDashboard.classList.add('hidden');
-                if (btnLogoutCapsule) {
-                    btnLogoutCapsule.classList.add('hidden');
-                }
+                if (btnLogoutCapsule) btnLogoutCapsule.classList.add('hidden');
             }
         }
 
         async function handleLogin(e) {
             e.preventDefault();
-            const email = document.getElementById('loginEmail').value.trim();
-            const password = document.getElementById('loginPassword').value;
+            if (!supabaseClient) {
+                showToast('ระบบยังไม่พร้อมเชื่อมต่อ กรุณารีเฟรชหน้าใหม่อีกครั้ง', 'error');
+                return;
+            }
+
+            const emailInput = document.getElementById('loginEmail');
+            const passwordInput = document.getElementById('loginPassword');
+            const btnSubmit = document.getElementById('btnLoginSubmit');
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
 
             try {
+                btnSubmit.disabled = true;
                 const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
                 if (error) throw error;
 
                 currentUser = data.user;
+                passwordInput.value = '';
                 updateUserUI(true);
                 showToast('เข้าสู่ระบบสำเร็จ', 'success');
             } catch (err) {
-                showToast('เข้าสู่ระบบไม่สำเร็จ: ' + err.message, 'error');
+                console.error('Login error:', err);
+                showToast('อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง', 'error');
+            } finally {
+                btnSubmit.disabled = false;
             }
         }
 
         async function handleLogout() {
+            // ล้างข้อมูลค้างในหน่วยความจำและ sessionStorage ก่อนออกจากระบบ
             try {
-                await supabaseClient.auth.signOut();
-            } catch (err) {}
+                sessionStorage.removeItem('selectedBookData');
+                sessionStorage.clear();
+            } catch (storageErr) {
+                console.error('SessionStorage cleanup error:', storageErr);
+            }
+
+            allBooks = [];
+            publicFilteredBooks = [];
+            adminFilteredBooks = [];
+            const adminTbody = document.getElementById('adminTableBody');
+            if (adminTbody) adminTbody.innerHTML = '';
+
+            const loginForm = document.getElementById('adminLoginForm');
+            if (loginForm) loginForm.reset();
+
+            try {
+                if (supabaseClient) {
+                    await supabaseClient.auth.signOut();
+                }
+            } catch (err) {
+                console.error('Logout error:', err);
+            }
+
             currentUser = null;
             updateUserUI(false);
             showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+            await loadTextbooksData();
         }
 
         function switchTab(tab) {
@@ -946,19 +1167,36 @@
             }
         }
 
+        // ==========================================
+        // 5. การดึงข้อมูลจาก Supabase (รองรับเกิน 1,000 แถว) และการเรียงลำดับ
+        // ==========================================
         function getYearFromCalcDate(book) {
             const rawDate = book.calc_date || book.created_at;
             if (!rawDate) return '';
-            
+
             const str = String(rawDate).trim();
             if (/^\d{4}$/.test(str)) return str;
-            
-            const match = str.match(/^(\d{4})/);
-            if (match) return match[1];
-            
+
+            // หากเป็นรูปแบบวันที่ล้วน YYYY-MM-DD ใช้ปีจากสตริงโดยตรง
+            if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+                return str.slice(0, 4);
+            }
+
+            // หากเป็น timestamp (UTC) แปลงเป็นปีตามเวลาประเทศไทย
             const d = new Date(str);
-            if (!isNaN(d.getTime())) return String(d.getFullYear());
-            return '';
+            if (!Number.isNaN(d.getTime())) {
+                try {
+                    return new Intl.DateTimeFormat('en-US', {
+                        timeZone: THAI_TIMEZONE,
+                        year: 'numeric'
+                    }).format(d);
+                } catch (err) {
+                    return String(d.getFullYear());
+                }
+            }
+
+            const match = str.match(/^(\d{4})/);
+            return match ? match[1] : '';
         }
 
         function sortBooksByBookCodeDesc(booksList) {
@@ -969,37 +1207,66 @@
             });
         }
 
+        // ดึงข้อมูลแบบแบ่งชุดทีละ 1,000 แถว เพื่อไม่ให้ข้อมูลถูกตัดเมื่อมีเกิน 1,000 รายการ
+        async function fetchAllTextbooks() {
+            let from = 0;
+            let combined = [];
+
+            while (true) {
+                const { data, error } = await supabaseClient
+                    .from('textbooks')
+                    .select('*')
+                    .order('id', { ascending: true })
+                    .range(from, from + FETCH_BATCH_SIZE - 1);
+
+                if (error) throw error;
+                if (!data || data.length === 0) break;
+
+                combined = combined.concat(data);
+                if (data.length < FETCH_BATCH_SIZE) break;
+                from += FETCH_BATCH_SIZE;
+            }
+
+            return combined;
+        }
+
         async function loadTextbooksData() {
+            const publicLoading = document.getElementById('publicLoading');
+            const adminLoading = document.getElementById('adminLoading');
+
+            if (!supabaseClient) {
+                const errHtml = '<i class="fa-solid fa-triangle-exclamation text-2xl sm:text-3xl text-rose-500 mb-2"></i><p class="text-xs sm:text-sm font-medium text-rose-600">ไม่สามารถโหลดไลบรารีเชื่อมต่อฐานข้อมูลได้ กรุณารีเฟรชหน้าใหม่</p>';
+                if (publicLoading) publicLoading.innerHTML = errHtml;
+                if (adminLoading) adminLoading.innerHTML = errHtml;
+                showToast('ไม่สามารถโหลดไลบรารีเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต', 'error');
+                return;
+            }
+
             try {
-                document.getElementById('publicLoading').classList.remove('hidden');
-                document.getElementById('adminLoading').classList.remove('hidden');
+                publicLoading.classList.remove('hidden');
+                adminLoading.classList.remove('hidden');
                 document.getElementById('publicEmpty').classList.add('hidden');
                 document.getElementById('adminEmpty').classList.add('hidden');
 
-                const { data, error } = await supabaseClient
-                    .from('textbooks')
-                    .select('*');
-
-                if (error) throw error;
+                const data = await fetchAllTextbooks();
 
                 allBooks = data || [];
                 sortBooksByBookCodeDesc(allBooks);
 
                 publicFilteredBooks = [...allBooks];
                 adminFilteredBooks = [...allBooks];
-                
+
                 populateYearDropdown(allBooks);
                 populateDepartmentDropdown(allBooks);
                 filterPublicData(true);
                 filterAdminData(true);
                 updateStats(allBooks);
-
             } catch (err) {
-                console.error('Error fetching textbooks:', err.message);
-                showToast('ไม่สามารถดึงข้อมูลได้: ' + err.message, 'error');
+                console.error('Error fetching textbooks:', err);
+                showToast('ไม่สามารถดึงข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
             } finally {
-                document.getElementById('publicLoading').classList.add('hidden');
-                document.getElementById('adminLoading').classList.add('hidden');
+                publicLoading.classList.add('hidden');
+                adminLoading.classList.add('hidden');
             }
         }
 
@@ -1081,21 +1348,19 @@
             setVal('statPrinting', 'adminStatPrinting', printing);
             setVal('statCompleted', 'adminStatCompleted', completed);
 
-            const totalCostSum = data.reduce((sum, b) => {
-                const val = parseFloat(b.total_cost_with_vat);
-                if (!isNaN(val)) return sum + val;
-                const qty = parseFloat(b.print_quantity) || 0;
-                const unit = parseFloat(b.unit_cost) || 0;
-                return sum + (qty * unit * 1.07);
-            }, 0);
+            // ใช้เกณฑ์ getItemTotalCostWithVat เดียวกันกับกราฟ Top 10
+            const totalCostSum = data.reduce((sum, b) => sum + getItemTotalCostWithVat(b), 0);
 
-            const costStr = totalCostSum > 0 
+            const costStr = totalCostSum > 0
                 ? totalCostSum.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ฿'
                 : '0.00 ฿';
 
             setVal('statTotalCost', 'adminStatTotalCost', costStr);
         }
 
+        // ==========================================
+        // 6. กราฟ Top 10 ต้นทุนการผลิต
+        // ==========================================
         function openChartModal() {
             populateChartModalYears();
             renderTopCostChart();
@@ -1120,17 +1385,9 @@
             chartYearSelect.innerHTML = html;
         }
 
-        function getItemTotalCostWithVat(b) {
-            const val = parseFloat(b.total_cost_with_vat);
-            if (!isNaN(val) && val > 0) return val;
-            const qty = parseFloat(b.print_quantity) || 0;
-            const unit = parseFloat(b.unit_cost) || 0;
-            return qty * unit * 1.07;
-        }
-
         function renderTopCostChart() {
             const selectedYear = document.getElementById('modalChartYearFilter')?.value || 'ALL';
-            
+
             const filteredBooks = allBooks.filter(b => {
                 if (selectedYear === 'ALL') return true;
                 return getYearFromCalcDate(b) === selectedYear;
@@ -1151,22 +1408,26 @@
             if (tbody) {
                 tbody.innerHTML = '';
                 if (top10.length === 0) {
-                    tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">ไม่พบข้อมูลในระบบ</td></tr>`;
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400">ไม่พบข้อมูลในระบบ</td></tr>';
                 } else {
                     top10.forEach((item, idx) => {
                         const tr = document.createElement('tr');
                         tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
                         const codeStr = item.book_code ? `${item.book_code} - ` : '';
+                        const editionStr = escapeHtml(item.edition || 1);
+                        const qtyStr = escapeHtml((Number(item.print_quantity) || 0).toLocaleString());
+                        const costStr = escapeHtml(item.computedCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
                         tr.innerHTML = `
                             <td class="py-2 px-2.5 text-center font-bold font-kanit text-slate-500">#${idx + 1}</td>
                             <td class="py-2 px-2.5 font-semibold text-slate-800">
-                                ${escapeHtml(codeStr + item.title)}
+                                ${escapeHtml(codeStr + (item.title || ''))}
                                 ${item.author ? `<span class="block text-[10px] font-normal text-slate-400">${escapeHtml(item.author)}</span>` : ''}
                             </td>
-                            <td class="py-2 px-2.5 text-center text-slate-600">${item.edition || 1}</td>
-                            <td class="py-2 px-2.5 text-center text-slate-600 font-mono">${(item.print_quantity || 0).toLocaleString()}</td>
+                            <td class="py-2 px-2.5 text-center text-slate-600">${editionStr}</td>
+                            <td class="py-2 px-2.5 text-center text-slate-600 font-mono">${qtyStr}</td>
                             <td class="py-2 px-2.5 text-right font-bold text-amber-600 font-kanit whitespace-nowrap">
-                                ${item.computedCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿
+                                ${costStr} ฿
                             </td>
                         `;
                         tbody.appendChild(tr);
@@ -1176,6 +1437,12 @@
 
             const ctx = document.getElementById('topCostChartCanvas');
             if (!ctx) return;
+
+            // ตรวจสอบกรณีไลบรารี Chart.js จาก CDN โหลดไม่สำเร็จ
+            if (typeof window.Chart === 'undefined') {
+                showToast('ไม่สามารถโหลดไลบรารีกราฟได้ แสดงเฉพาะตารางข้อมูล', 'error');
+                return;
+            }
 
             if (topCostChartInstance) {
                 topCostChartInstance.destroy();
@@ -1209,8 +1476,7 @@
                                 title: function(context) {
                                     const index = context[0].dataIndex;
                                     const item = top10[index];
-                                    if (!item) return '';
-                                    return item.title;
+                                    return item ? (item.title || '') : '';
                                 },
                                 label: function(context) {
                                     return ' ยอดรวม VAT: ' + Number(context.raw).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' บาท';
@@ -1238,27 +1504,96 @@
             });
         }
 
+        // ==========================================
+        // 7. การกรอง การแสดงตาราง และการแบ่งหน้า (รวมฟังก์ชันที่ซ้ำซ้อน)
+        // ==========================================
         function getStatusBadge(status) {
             switch (status) {
                 case 'ร่าง':
-                    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap"><i class="fa-regular fa-file-lines mr-1"></i>ร่าง</span>`;
+                    return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap"><i class="fa-regular fa-file-lines mr-1"></i>ร่าง</span>';
                 case 'รออนุมัติ':
-                    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>รออนุมัติ</span>`;
+                    return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>รออนุมัติ</span>';
                 case 'อนุมัติแล้ว':
-                    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"><i class="fa-regular fa-circle-check mr-1"></i>อนุมัติแล้ว</span>`;
+                    return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"><i class="fa-regular fa-circle-check mr-1"></i>อนุมัติแล้ว</span>';
                 case 'อยู่ระหว่างจัดพิมพ์':
-                    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap"><i class="fa-solid fa-print mr-1"></i>อยู่ระหว่างพิมพ์</span>`;
+                    return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap"><i class="fa-solid fa-print mr-1"></i>อยู่ระหว่างพิมพ์</span>';
                 case 'จัดพิมพ์เสร็จสิ้น':
-                    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap"><i class="fa-solid fa-check-double mr-1"></i>เสร็จสิ้น</span>`;
+                    return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 whitespace-nowrap"><i class="fa-solid fa-check-double mr-1"></i>เสร็จสิ้น</span>';
                 default:
                     return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-600 whitespace-nowrap">${escapeHtml(status)}</span>`;
             }
         }
 
-        function renderPublicTable(books) {
-            const tbody = document.getElementById('publicTableBody');
-            const emptyState = document.getElementById('publicEmpty');
-            const paginationContainer = document.getElementById('publicPagination');
+        // ฟังก์ชันกรองและเรียงลำดับข้อมูลที่ใช้ร่วมกันระหว่างหน้า Public และ Admin
+        function getFilteredAndSortedBooks(prefix) {
+            const search = (document.getElementById(`${prefix}SearchInput`)?.value || '').toLowerCase().trim();
+            const status = document.getElementById(`${prefix}StatusFilter`)?.value || 'ALL';
+            const department = document.getElementById(`${prefix}DepartmentFilter`)?.value || 'ALL';
+            const yearFilter = document.getElementById(`${prefix}YearFilter`)?.value || 'ALL';
+            const sortFilter = document.getElementById(`${prefix}SortFilter`)?.value || 'ALL';
+
+            const filtered = allBooks.filter(book => {
+                const bookYear = getYearFromCalcDate(book);
+                const matchSearch = (
+                    book.title?.toLowerCase().includes(search) ||
+                    book.author?.toLowerCase().includes(search) ||
+                    book.department?.toLowerCase().includes(search) ||
+                    book.book_code?.toLowerCase().includes(search) ||
+                    bookYear.includes(search)
+                );
+                const matchStatus = (status === 'ALL' || book.status === status);
+                const matchDepartment = (department === 'ALL' || (book.department && book.department.trim() === department));
+                const matchYear = (yearFilter === 'ALL' || bookYear === yearFilter);
+
+                return matchSearch && matchStatus && matchDepartment && matchYear;
+            });
+
+            if (sortFilter === 'PRINT_LATEST') {
+                filtered.sort((a, b) => {
+                    const dateA = new Date(a.calc_date || a.created_at || 0).getTime();
+                    const dateB = new Date(b.calc_date || b.created_at || 0).getTime();
+                    return dateB - dateA;
+                });
+            } else if (sortFilter === 'UPDATED_LATEST') {
+                filtered.sort((a, b) => {
+                    const dateA = new Date(a.updated_at || a.created_at || 0).getTime();
+                    const dateB = new Date(b.updated_at || b.created_at || 0).getTime();
+                    return dateB - dateA;
+                });
+            } else {
+                sortBooksByBookCodeDesc(filtered);
+            }
+
+            return filtered;
+        }
+
+        function buildCommonBookCellsHtml(book, displayCode, isAdmin) {
+            const academicPrefix = book.academic_title ? `${book.academic_title} ` : '';
+            const { actualStudent, actualPublic } = resolveActualPrices(book);
+            const priceCellExtra = isAdmin ? '' : ' whitespace-nowrap';
+
+            return `
+                <td class="py-3 px-3 text-center font-mono text-[11px] sm:text-xs font-bold text-amber-600 whitespace-nowrap">${escapeHtml(displayCode)}</td>
+                <td class="py-3 px-3 whitespace-nowrap">${getStatusBadge(book.status)}</td>
+                <td class="py-3 px-3">
+                    <div class="font-bold text-slate-900 font-kanit text-xs sm:text-sm leading-snug">${escapeHtml(book.title)}</div>
+                    ${book.department ? `<div class="text-[10px] sm:text-xs text-slate-400 font-normal mt-0.5">${escapeHtml(book.department)}</div>` : ''}
+                </td>
+                <td class="py-3 px-3 font-medium text-slate-700 ${isAdmin ? 'text-xs whitespace-nowrap' : 'whitespace-nowrap text-xs'}">${escapeHtml(academicPrefix + (book.author || ''))}</td>
+                <td class="py-3 px-3 text-center font-bold font-kanit text-emerald-600 text-xs sm:text-sm${priceCellExtra}">
+                    ${actualStudent ? escapeHtml(Number(actualStudent).toLocaleString()) : '-'}
+                </td>
+                <td class="py-3 px-3 text-center font-bold font-kanit text-slate-900 text-xs sm:text-sm${priceCellExtra}">
+                    ${actualPublic ? escapeHtml(Number(actualPublic).toLocaleString()) : '-'}
+                </td>
+            `;
+        }
+
+        function renderBooksTable(mode, books) {
+            const isAdmin = mode === 'admin';
+            const tbody = document.getElementById(isAdmin ? 'adminTableBody' : 'publicTableBody');
+            const emptyState = document.getElementById(isAdmin ? 'adminEmpty' : 'publicEmpty');
+            const paginationContainer = document.getElementById(isAdmin ? 'adminPagination' : 'publicPagination');
             tbody.innerHTML = '';
 
             if (books.length === 0) {
@@ -1269,151 +1604,145 @@
             emptyState.classList.add('hidden');
 
             const totalPages = Math.ceil(books.length / ITEMS_PER_PAGE);
-            if (publicCurrentPage > totalPages) publicCurrentPage = totalPages;
-            if (publicCurrentPage < 1) publicCurrentPage = 1;
+            let currentPage = isAdmin ? adminCurrentPage : publicCurrentPage;
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+            if (isAdmin) adminCurrentPage = currentPage;
+            else publicCurrentPage = currentPage;
 
-            const startIndex = (publicCurrentPage - 1) * ITEMS_PER_PAGE;
+            const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
             const pageBooks = books.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
             pageBooks.forEach((book, index) => {
                 const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 transition cursor-pointer border-b border-slate-100';
-                
-                tr.onclick = () => openPublicDetailModal(book);
-
-                const academicPrefix = book.academic_title ? `${book.academic_title} ` : '';
-                
-                const actualStudent = book.actual_student_price !== null && book.actual_student_price !== undefined 
-                                      ? book.actual_student_price 
-                                      : book.student_price_rounded;
-                const actualPublic = book.actual_public_price !== null && book.actual_public_price !== undefined 
-                                     ? book.actual_public_price 
-                                     : book.external_cover_rounded;
-
                 const displayCode = book.book_code ? book.book_code : `#${books.length - (startIndex + index)}`;
+                const safeId = escapeHtml(book.id);
 
-                tr.innerHTML = `
-                    <td class="py-3 px-3 text-center font-mono text-[11px] sm:text-xs font-bold text-amber-600 whitespace-nowrap">${escapeHtml(displayCode)}</td>
-                    <td class="py-3 px-3 whitespace-nowrap">${getStatusBadge(book.status)}</td>
-                    <td class="py-3 px-3">
-                        <div class="font-bold text-slate-900 font-kanit text-xs sm:text-sm leading-snug">${escapeHtml(book.title)}</div>
-                        ${book.department ? `<div class="text-[10px] sm:text-xs text-slate-400 font-normal mt-0.5">${escapeHtml(book.department)}</div>` : ''}
-                    </td>
-                    <td class="py-3 px-3 font-medium text-slate-700 whitespace-nowrap text-xs">${escapeHtml(academicPrefix + book.author)}</td>
-                    <td class="py-3 px-3 text-center font-bold font-kanit text-emerald-600 text-xs sm:text-sm whitespace-nowrap">
-                        ${actualStudent ? `${Number(actualStudent).toLocaleString()}` : '-'}
-                    </td>
-                    <td class="py-3 px-3 text-center font-bold font-kanit text-slate-900 text-xs sm:text-sm whitespace-nowrap">
-                        ${actualPublic ? `${Number(actualPublic).toLocaleString()}` : '-'}
-                    </td>
-                `;
+                if (isAdmin) {
+                    tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+                    tr.innerHTML = `
+                        ${buildCommonBookCellsHtml(book, displayCode, true)}
+                        <td class="py-3 px-3 text-center">
+                            <div class="flex items-center justify-center space-x-1">
+                                <button type="button" data-action="pdf" data-id="${safeId}" title="ดาวน์โหลด PDF" aria-label="ดาวน์โหลด PDF"
+                                        class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-emerald-600 hover:bg-emerald-50 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-file-pdf text-sm"></i>
+                                </button>
+                                <button type="button" data-action="edit" data-id="${safeId}" title="แก้ไข" aria-label="แก้ไขรายการ"
+                                        class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-blue-600 hover:bg-blue-50 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-pen-to-square text-sm"></i>
+                                </button>
+                                <button type="button" data-action="delete" data-id="${safeId}" title="ลบ" aria-label="ลบรายการ"
+                                        class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-rose-600 hover:bg-rose-50 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                } else {
+                    tr.className = 'hover:bg-slate-50 transition cursor-pointer border-b border-slate-100';
+                    tr.setAttribute('data-id', String(book.id));
+                    tr.setAttribute('tabindex', '0');
+                    tr.setAttribute('role', 'button');
+                    tr.setAttribute('aria-label', `ดูรายละเอียด ${book.title || ''}`);
+                    tr.innerHTML = buildCommonBookCellsHtml(book, displayCode, false);
+                }
+
                 tbody.appendChild(tr);
             });
 
-            renderPaginationControls(paginationContainer, publicCurrentPage, totalPages, books.length, startIndex, pageBooks.length, 'changePublicPage');
+            renderPaginationControls(paginationContainer, currentPage, totalPages, books.length, startIndex, pageBooks.length);
+        }
+
+        function renderPublicTable(books) {
+            renderBooksTable('public', books);
         }
 
         function renderAdminTable(books) {
-            const tbody = document.getElementById('adminTableBody');
-            const emptyState = document.getElementById('adminEmpty');
-            const paginationContainer = document.getElementById('adminPagination');
-            tbody.innerHTML = '';
-
-            if (books.length === 0) {
-                emptyState.classList.remove('hidden');
-                if (paginationContainer) paginationContainer.classList.add('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            const totalPages = Math.ceil(books.length / ITEMS_PER_PAGE);
-            if (adminCurrentPage > totalPages) adminCurrentPage = totalPages;
-            if (adminCurrentPage < 1) adminCurrentPage = 1;
-
-            const startIndex = (adminCurrentPage - 1) * ITEMS_PER_PAGE;
-            const pageBooks = books.slice(startIndex, startIndex + ITEMS_PER_PAGE);
-
-            pageBooks.forEach((book, index) => {
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
-
-                const academicPrefix = book.academic_title ? `${book.academic_title} ` : '';
-                
-                const actualStudent = book.actual_student_price !== null && book.actual_student_price !== undefined 
-                                      ? book.actual_student_price 
-                                      : book.student_price_rounded;
-                const actualPublic = book.actual_public_price !== null && book.actual_public_price !== undefined 
-                                     ? book.actual_public_price 
-                                     : book.external_cover_rounded;
-
-                const displayCode = book.book_code ? book.book_code : `#${books.length - (startIndex + index)}`;
-
-                tr.innerHTML = `
-                    <td class="py-3 px-3 text-center font-mono text-[11px] sm:text-xs font-bold text-amber-600 whitespace-nowrap">${escapeHtml(displayCode)}</td>
-                    <td class="py-3 px-3 whitespace-nowrap">${getStatusBadge(book.status)}</td>
-                    <td class="py-3 px-3">
-                        <div class="font-bold text-slate-900 font-kanit text-xs sm:text-sm leading-snug">${escapeHtml(book.title)}</div>
-                        ${book.department ? `<div class="text-[10px] sm:text-xs text-slate-400 font-normal mt-0.5">${escapeHtml(book.department)}</div>` : ''}
-                    </td>
-                    <td class="py-3 px-3 font-medium text-slate-700 text-xs whitespace-nowrap">${escapeHtml(academicPrefix + book.author)}</td>
-                    <td class="py-3 px-3 text-center font-bold font-kanit text-emerald-600 text-xs sm:text-sm">
-                        ${actualStudent ? `${Number(actualStudent).toLocaleString()}` : '-'}
-                    </td>
-                    <td class="py-3 px-3 text-center font-bold font-kanit text-slate-900 text-xs sm:text-sm">
-                        ${actualPublic ? `${Number(actualPublic).toLocaleString()}` : '-'}
-                    </td>
-                    <td class="py-3 px-3 text-center">
-                       <div class="flex items-center justify-center space-x-1">
-    <!-- 1. ไอคอนกระดาษ/PDF สีเขียว -->
-    <button onclick="downloadPDFById('${escapeJsAttr(book.id)}')" title="ดาวน์โหลด PDF" 
-            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-emerald-600 hover:bg-emerald-50 transition flex items-center justify-center">
-        <i class="fa-solid fa-file-pdf text-sm"></i>
-    </button>
-    <!-- 2. ไอคอนดินสอ/แก้ไข สีน้ำเงิน -->
-    <button onclick="openFormModalById('${escapeJsAttr(book.id)}')" title="แก้ไข" 
-            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-blue-600 hover:bg-blue-50 transition flex items-center justify-center">
-        <i class="fa-solid fa-pen-to-square text-sm"></i>
-    </button>
-    <!-- 3. ไอคอนถังขยะ/ลบ สีแดง -->
-    <button onclick="confirmDeleteById('${escapeJsAttr(book.id)}')" title="ลบ" 
-            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-rose-600 hover:bg-rose-50 transition flex items-center justify-center">
-        <i class="fa-solid fa-trash-can text-sm"></i>
-    </button>
-</div>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            renderPaginationControls(paginationContainer, adminCurrentPage, totalPages, books.length, startIndex, pageBooks.length, 'changeAdminPage');
+            renderBooksTable('admin', books);
         }
 
-        // ==========================================
-        // ฟังก์ชันเชื่อมต่อไปยัง template.html เพื่อดาวน์โหลดเป็น PDF
-        // ==========================================
-        function downloadPDFById(id) {
-            const book = allBooks.find(b => String(b.id) === String(id));
-            if (!book) {
-                showToast('ไม่พบข้อมูลรายการที่เลือก', 'error');
+        // สร้างช่วงเลขหน้าแบบย่อเมื่อมีจำนวนหน้ามาก เพื่อไม่ให้ปุ่มล้นจอ
+        function getPaginationRange(currentPage, totalPages) {
+            if (totalPages <= 7) {
+                return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+            }
+
+            const pages = [1];
+            const start = Math.max(2, currentPage - 1);
+            const end = Math.min(totalPages - 1, currentPage + 1);
+
+            if (start > 2) pages.push('...');
+            for (let i = start; i <= end; i++) {
+                pages.push(i);
+            }
+            if (end < totalPages - 1) pages.push('...');
+            pages.push(totalPages);
+
+            return pages;
+        }
+
+        function renderPaginationControls(container, currentPage, totalPages, totalItems, startIndex, pageItemCount) {
+            if (!container) return;
+            if (totalItems === 0) {
+                container.classList.add('hidden');
                 return;
             }
+            container.classList.remove('hidden');
 
-            // บันทึกข้อมูลรายการหนังสือลง sessionStorage ก่อนเปิดหน้า template.html
-            try {
-                sessionStorage.setItem('selectedBookData', JSON.stringify(book));
-            } catch (err) {
-                console.error('Error saving to sessionStorage:', err);
-            }
+            const fromNum = startIndex + 1;
+            const toNum = startIndex + pageItemCount;
+            const prevDisabled = currentPage === 1;
+            const nextDisabled = currentPage === totalPages;
 
-            showToast('กำลังเตรียมข้อมูลเอกสาร PDF...', 'info');
+            const prevClass = prevDisabled
+                ? 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-300 cursor-not-allowed border border-slate-200 font-medium'
+                : 'px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium transition cursor-pointer';
 
-            // เปิด template.html โดยส่ง id ผ่าน Query Parameter และสั่ง print
-         const printWindow = window.open(`./costsheet.html?id=${encodeURIComponent(book.id)}`, '_blank');
-            if (printWindow) {
-                printWindow.focus();
-            } else {
-                showToast('กรุณาอนุญาต Pop-up บนเบราว์เซอร์เพื่อเปิด PDF', 'error');
-            }
+            const nextClass = nextDisabled
+                ? 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-300 cursor-not-allowed border border-slate-200 font-medium'
+                : 'px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium transition cursor-pointer';
+
+            const pageRange = getPaginationRange(currentPage, totalPages);
+            let pageBtns = '';
+            pageRange.forEach(item => {
+                if (item === '...') {
+                    pageBtns += '<span class="px-1 text-slate-400 select-none">…</span>';
+                } else if (item === currentPage) {
+                    pageBtns += `<button type="button" aria-current="page" class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-bold shadow-sm transition text-xs">${item}</button>`;
+                } else {
+                    pageBtns += `<button type="button" data-page="${item}" aria-label="ไปหน้าที่ ${item}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium transition cursor-pointer text-xs">${item}</button>`;
+                }
+            });
+
+            container.innerHTML = `
+                <div class="text-slate-500 font-sarabun text-[11px] sm:text-xs">
+                    แสดง <span class="font-semibold text-slate-800 font-mono">${fromNum}</span> - <span class="font-semibold text-slate-800 font-mono">${toNum}</span> จาก <span class="font-semibold text-amber-600 font-mono">${totalItems}</span> รายการ
+                </div>
+                <div class="flex items-center space-x-1">
+                    <button type="button" ${prevDisabled ? 'disabled' : `data-page="${currentPage - 1}"`} aria-label="หน้าก่อนหน้า" class="${prevClass}">
+                        <i class="fa-solid fa-chevron-left text-[9px]"></i>
+                    </button>
+                    <div class="flex items-center space-x-1">
+                        ${pageBtns}
+                    </div>
+                    <button type="button" ${nextDisabled ? 'disabled' : `data-page="${currentPage + 1}"`} aria-label="หน้าถัดไป" class="${nextClass}">
+                        <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function filterPublicData(resetPage = true) {
+            if (resetPage) publicCurrentPage = 1;
+            publicFilteredBooks = getFilteredAndSortedBooks('public');
+            renderPublicTable(publicFilteredBooks);
+        }
+
+        function filterAdminData(resetPage = true) {
+            if (resetPage) adminCurrentPage = 1;
+            adminFilteredBooks = getFilteredAndSortedBooks('admin');
+            renderAdminTable(adminFilteredBooks);
         }
 
         function changePublicPage(page) {
@@ -1426,186 +1755,81 @@
             renderAdminTable(adminFilteredBooks);
         }
 
-        function renderPaginationControls(container, currentPage, totalPages, totalItems, startIndex, pageItemCount, handlerName) {
-            if (!container) return;
-            if (totalItems === 0) {
-                container.classList.add('hidden');
+        // ==========================================
+        // 8. การจัดการรายละเอียด, PDF, ฟอร์มเพิ่ม/แก้ไข และการลบ
+        // ==========================================
+        function downloadPDFById(id) {
+            const book = allBooks.find(b => String(b.id) === String(id));
+            if (!book) {
+                showToast('ไม่พบข้อมูลรายการที่เลือก', 'error');
                 return;
             }
-            container.classList.remove('hidden');
 
-            const fromNum = startIndex + 1;
-            const toNum = startIndex + pageItemCount;
-
-            const prevDisabled = currentPage === 1;
-            const nextDisabled = currentPage === totalPages;
-
-            const prevClass = prevDisabled
-                ? 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-300 cursor-not-allowed border border-slate-200 font-medium'
-                : 'px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium transition cursor-pointer';
-
-            const nextClass = nextDisabled
-                ? 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-300 cursor-not-allowed border border-slate-200 font-medium'
-                : 'px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium transition cursor-pointer';
-
-            let pageBtns = '';
-            for (let i = 1; i <= totalPages; i++) {
-                if (i === currentPage) {
-                    pageBtns += `<button class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-bold shadow-sm transition text-xs">${i}</button>`;
-                } else {
-                    pageBtns += `<button onclick="${handlerName}(${i})" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 font-medium transition cursor-pointer text-xs">${i}</button>`;
-                }
+            try {
+                sessionStorage.setItem('selectedBookData', JSON.stringify(book));
+            } catch (err) {
+                console.error('Error saving to sessionStorage:', err);
             }
 
-            container.innerHTML = `
-                <div class="text-slate-500 font-sarabun text-[11px] sm:text-xs">
-                    แสดง <span class="font-semibold text-slate-800 font-mono">${fromNum}</span> - <span class="font-semibold text-slate-800 font-mono">${toNum}</span> จาก <span class="font-semibold text-amber-600 font-mono">${totalItems}</span> รายการ
-                </div>
-                <div class="flex items-center space-x-1">
-                    <button ${prevDisabled ? 'disabled' : `onclick="${handlerName}(${currentPage - 1})"`} class="${prevClass}">
-                        <i class="fa-solid fa-chevron-left text-[9px]"></i>
-                    </button>
-                    <div class="flex items-center space-x-1">
-                        ${pageBtns}
-                    </div>
-                    <button ${nextDisabled ? 'disabled' : `onclick="${handlerName}(${currentPage + 1})"`} class="${nextClass}">
-                        <i class="fa-solid fa-chevron-right text-[9px]"></i>
-                    </button>
-                </div>
-            `;
+            showToast('กำลังเตรียมข้อมูลเอกสาร PDF...', 'info');
+
+            const printWindow = window.open(`./costsheet.html?id=${encodeURIComponent(book.id)}`, '_blank');
+            if (printWindow) {
+                printWindow.focus();
+            } else {
+                showToast('กรุณาอนุญาต Pop-up บนเบราว์เซอร์เพื่อเปิด PDF', 'error');
+            }
         }
 
         function openFormModalById(id) {
             const book = allBooks.find(b => String(b.id) === String(id));
-            if (book) {
-                openFormModal(book);
-            }
+            if (book) openFormModal(book);
         }
 
         function confirmDeleteById(id) {
             const book = allBooks.find(b => String(b.id) === String(id));
-            if (book) {
-                confirmDelete(book.id, book.title);
-            }
+            if (book) confirmDelete(book.id, book.title);
         }
 
         function confirmDelete(id, title) {
             deleteTargetId = id;
             document.getElementById('deleteTargetTitle').innerText = title ? `"${title}"` : 'รายการนี้จะถูกลบออกจากฐานข้อมูลอย่างถาวร';
-            
-            const btn = document.getElementById('btnConfirmDelete');
-            btn.onclick = async () => {
-                try {
-                    btn.disabled = true;
-                    btn.innerText = 'กำลังลบ...';
-                    
-                    const { error } = await supabaseClient.from('textbooks').delete().eq('id', deleteTargetId);
-                    if (error) throw error;
-
-                    showToast('ลบรายการเรียบร้อยแล้ว', 'success');
-                    closeModal('modalDeleteConfirm');
-                    await loadTextbooksData();
-                } catch (err) {
-                    showToast('เกิดข้อผิดพลาดในการลบ: ' + err.message, 'error');
-                } finally {
-                    btn.disabled = false;
-                    btn.innerText = 'ยืนยันลบข้อมูล';
-                }
-            };
-
             openModal('modalDeleteConfirm');
         }
 
-        function filterPublicData(resetPage = true) {
-            if (resetPage) publicCurrentPage = 1;
-            const search = document.getElementById('publicSearchInput').value.toLowerCase().trim();
-            const status = document.getElementById('publicStatusFilter').value;
-            const department = document.getElementById('publicDepartmentFilter') ? document.getElementById('publicDepartmentFilter').value : 'ALL';
-            const yearFilter = document.getElementById('publicYearFilter') ? document.getElementById('publicYearFilter').value : 'ALL';
-            const sortFilter = document.getElementById('publicSortFilter') ? document.getElementById('publicSortFilter').value : 'ALL';
-
-            publicFilteredBooks = allBooks.filter(book => {
-                const bookYear = getYearFromCalcDate(book);
-                const matchSearch = (
-                    book.title?.toLowerCase().includes(search) ||
-                    book.author?.toLowerCase().includes(search) ||
-                    book.department?.toLowerCase().includes(search) ||
-                    book.book_code?.toLowerCase().includes(search) ||
-                    bookYear.includes(search)
-                );
-                const matchStatus = (status === 'ALL' || book.status === status);
-                const matchDepartment = (department === 'ALL' || (book.department && book.department.trim() === department));
-                const matchYear = (yearFilter === 'ALL' || bookYear === yearFilter);
-                
-                return matchSearch && matchStatus && matchDepartment && matchYear;
-            });
-
-            if (sortFilter === 'PRINT_LATEST') {
-                publicFilteredBooks.sort((a, b) => {
-                    const dateA = new Date(a.calc_date || a.created_at || 0).getTime();
-                    const dateB = new Date(b.calc_date || b.created_at || 0).getTime();
-                    return dateB - dateA;
-                });
-            } else if (sortFilter === 'UPDATED_LATEST') {
-                publicFilteredBooks.sort((a, b) => {
-                    const dateA = new Date(a.updated_at || a.created_at || 0).getTime();
-                    const dateB = new Date(b.updated_at || b.created_at || 0).getTime();
-                    return dateB - dateA;
-                });
-            } else {
-                sortBooksByBookCodeDesc(publicFilteredBooks);
+        async function handleConfirmDelete() {
+            if (!supabaseClient || !deleteTargetId) return;
+            if (!currentUser) {
+                showToast('กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนทำรายการ', 'error');
+                closeModal('modalDeleteConfirm');
+                return;
             }
 
-            renderPublicTable(publicFilteredBooks);
-        }
+            const btn = document.getElementById('btnConfirmDelete');
+            try {
+                btn.disabled = true;
+                btn.innerText = 'กำลังลบ...';
 
-        function filterAdminData(resetPage = true) {
-            if (resetPage) adminCurrentPage = 1;
-            const search = document.getElementById('adminSearchInput').value.toLowerCase().trim();
-            const status = document.getElementById('adminStatusFilter').value;
-            const department = document.getElementById('adminDepartmentFilter') ? document.getElementById('adminDepartmentFilter').value : 'ALL';
-            const yearFilter = document.getElementById('adminYearFilter') ? document.getElementById('adminYearFilter').value : 'ALL';
-            const sortFilter = document.getElementById('adminSortFilter') ? document.getElementById('adminSortFilter').value : 'ALL';
+                const { error } = await supabaseClient.from('textbooks').delete().eq('id', deleteTargetId);
+                if (error) throw error;
 
-            adminFilteredBooks = allBooks.filter(book => {
-                const bookYear = getYearFromCalcDate(book);
-                const matchSearch = (
-                    book.title?.toLowerCase().includes(search) ||
-                    book.author?.toLowerCase().includes(search) ||
-                    book.department?.toLowerCase().includes(search) ||
-                    book.book_code?.toLowerCase().includes(search) ||
-                    bookYear.includes(search)
-                );
-                const matchStatus = (status === 'ALL' || book.status === status);
-                const matchDepartment = (department === 'ALL' || (book.department && book.department.trim() === department));
-                const matchYear = (yearFilter === 'ALL' || bookYear === yearFilter);
-
-                return matchSearch && matchStatus && matchDepartment && matchYear;
-            });
-
-            if (sortFilter === 'PRINT_LATEST') {
-                adminFilteredBooks.sort((a, b) => {
-                    const dateA = new Date(a.calc_date || a.created_at || 0).getTime();
-                    const dateB = new Date(b.calc_date || b.created_at || 0).getTime();
-                    return dateB - dateA;
-                });
-            } else if (sortFilter === 'UPDATED_LATEST') {
-                adminFilteredBooks.sort((a, b) => {
-                    const dateA = new Date(a.updated_at || a.created_at || 0).getTime();
-                    const dateB = new Date(b.updated_at || b.created_at || 0).getTime();
-                    return dateB - dateA;
-                });
-            } else {
-                sortBooksByBookCodeDesc(adminFilteredBooks);
+                deleteTargetId = null;
+                showToast('ลบรายการเรียบร้อยแล้ว', 'success');
+                closeModal('modalDeleteConfirm');
+                await loadTextbooksData();
+            } catch (err) {
+                console.error('Delete error:', err);
+                showToast('เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'ยืนยันลบข้อมูล';
             }
-
-            renderAdminTable(adminFilteredBooks);
         }
 
         function openPublicDetailModal(book) {
             document.getElementById('detailTitle').innerText = book.title || '';
             document.getElementById('detailStatusBadge').innerHTML = getStatusBadge(book.status);
-            
+
             const academicPrefix = book.academic_title ? `${book.academic_title} ` : '';
             document.getElementById('detailAuthor').innerText = academicPrefix + (book.author || '');
             document.getElementById('detailDepartment').innerText = book.department || '';
@@ -1614,13 +1838,7 @@
             document.getElementById('detailIsbn').innerText = book.isbn || '-';
             document.getElementById('detailKmitlCode').innerText = book.kmitl_code || '-';
 
-            const actualStudent = book.actual_student_price !== null && book.actual_student_price !== undefined 
-                                  ? book.actual_student_price 
-                                  : book.student_price_rounded;
-            const actualPublic = book.actual_public_price !== null && book.actual_public_price !== undefined 
-                                 ? book.actual_public_price 
-                                 : book.external_cover_rounded;
-
+            const { actualStudent, actualPublic } = resolveActualPrices(book);
             document.getElementById('detailActualStudentPrice').innerText = actualStudent ? `${Number(actualStudent).toLocaleString()} ฿` : '-';
             document.getElementById('detailActualPublicPrice').innerText = actualPublic ? `${Number(actualPublic).toLocaleString()} ฿` : '-';
 
@@ -1632,7 +1850,7 @@
                 remarksContainer.classList.add('hidden');
             }
 
-            const createdDate = book.created_at ? new Date(book.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+            const createdDate = formatThaiDate(book.created_at);
             document.getElementById('detailCreatedAt').innerText = `สร้างเมื่อ: ${createdDate}`;
 
             openModal('modalPublicDetail');
@@ -1641,30 +1859,25 @@
         function calculatePricing() {
             const printQuantity = parseFloat(document.getElementById('formPrintQuantity').value) || 0;
             const unitCost = parseFloat(document.getElementById('formUnitCost').value) || 0;
+            const pricing = computeBookPricing(printQuantity, unitCost);
 
-            const productionCost = printQuantity * unitCost;
-            const vatAmount = productionCost * 0.07;
-            const totalCostWithVat = productionCost + vatAmount;
+            document.getElementById('formProductionCost').value = pricing.productionCost > 0
+                ? pricing.productionCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+            document.getElementById('formVatAmount').value = pricing.vatAmount > 0
+                ? pricing.vatAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+            document.getElementById('formTotalCostWithVat').value = pricing.totalCostWithVat > 0
+                ? pricing.totalCostWithVat.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
 
-            const unitCostWithVat = printQuantity > 0 ? (totalCostWithVat / printQuantity) : 0;
-
-            const wholesaleFaculty = unitCostWithVat > 0 ? Math.ceil((unitCostWithVat * 1.35) / 5) * 5 : 0;
-            const studentPrice = wholesaleFaculty > 0 ? Math.ceil((wholesaleFaculty * 1.20) / 5) * 5 : 0;
-
-            const externalWholesale = wholesaleFaculty * 1.50;
-            const externalCover = externalWholesale > 0 ? Math.ceil((externalWholesale * 1.40) / 5) * 5 : 0;
-
-            document.getElementById('formProductionCost').value = productionCost > 0 ? productionCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-            document.getElementById('formVatAmount').value = vatAmount > 0 ? vatAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-            document.getElementById('formTotalCostWithVat').value = totalCostWithVat > 0 ? totalCostWithVat.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
-
-            document.getElementById('formWholesaleFaculty').value = wholesaleFaculty > 0 ? wholesaleFaculty.toLocaleString('en-US') : '';
-            document.getElementById('formStudentPrice').value = studentPrice > 0 ? studentPrice.toLocaleString('en-US') : '';
-            document.getElementById('formExternalCover').value = externalCover > 0 ? externalCover.toLocaleString('en-US') : '';
+            document.getElementById('formWholesaleFaculty').value = pricing.wholesaleFaculty > 0
+                ? pricing.wholesaleFaculty.toLocaleString('en-US') : '';
+            document.getElementById('formStudentPrice').value = pricing.studentPrice > 0
+                ? pricing.studentPrice.toLocaleString('en-US') : '';
+            document.getElementById('formExternalCover').value = pricing.externalCover > 0
+                ? pricing.externalCover.toLocaleString('en-US') : '';
 
             if (!isManualActualPriceEdit) {
-                document.getElementById('formActualStudentPrice').value = studentPrice > 0 ? studentPrice : '';
-                document.getElementById('formActualPublicPrice').value = externalCover > 0 ? externalCover : '';
+                document.getElementById('formActualStudentPrice').value = pricing.studentPrice > 0 ? pricing.studentPrice : '';
+                document.getElementById('formActualPublicPrice').value = pricing.externalCover > 0 ? pricing.externalCover : '';
             }
         }
 
@@ -1676,16 +1889,22 @@
             if (actualStudentInput) actualStudentInput.addEventListener('input', markManual);
             if (actualPublicInput) actualPublicInput.addEventListener('input', markManual);
         }
-async function handleFormSubmit(e) {
+
+        async function handleFormSubmit(e) {
             e.preventDefault();
+            if (!supabaseClient) {
+                showToast('ระบบยังไม่พร้อมเชื่อมต่อ กรุณารีเฟรชหน้าใหม่อีกครั้ง', 'error');
+                return;
+            }
+            if (!currentUser) {
+                showToast('กรุณาเข้าสู่ระบบเจ้าหน้าที่ก่อนบันทึกข้อมูล', 'error');
+                return;
+            }
 
             const btnSave = document.getElementById('btnSaveSubmit');
             const originalBtnText = btnSave.innerText;
 
             try {
-                btnSave.disabled = true;
-                btnSave.innerText = 'กำลังบันทึก...';
-
                 const bookId = document.getElementById('formBookId').value;
                 const calcDate = document.getElementById('formCalcDate').value;
                 const title = document.getElementById('formTitle').value.trim();
@@ -1696,23 +1915,41 @@ async function handleFormSubmit(e) {
                 const kmitlCode = document.getElementById('formKmitlCode').value.trim();
                 const isbn = document.getElementById('formIsbn').value.trim();
                 const status = document.getElementById('formStatus').value;
-                const edition = parseInt(document.getElementById('formEdition').value) || 1;
-                const pages = parseInt(document.getElementById('formPages').value) || 0;
-                const printQuantity = parseInt(document.getElementById('formPrintQuantity').value) || 0;
-                const unitCost = parseFloat(document.getElementById('formUnitCost').value) || 0;
+                const edition = parseInt(document.getElementById('formEdition').value, 10);
+                const pages = parseInt(document.getElementById('formPages').value, 10);
+                const printQuantity = parseInt(document.getElementById('formPrintQuantity').value, 10);
+                const unitCost = parseFloat(document.getElementById('formUnitCost').value);
 
-                const productionCost = printQuantity * unitCost;
-                const vatAmount = productionCost * 0.07;
-                const totalCostWithVat = productionCost + vatAmount;
-                const unitCostWithVat = printQuantity > 0 ? (totalCostWithVat / printQuantity) : 0;
-                const wholesaleFaculty = unitCostWithVat > 0 ? Math.ceil((unitCostWithVat * 1.35) / 5) * 5 : 0;
-                const studentPrice = wholesaleFaculty > 0 ? Math.ceil((wholesaleFaculty * 1.20) / 5) * 5 : 0;
-                const externalWholesale = wholesaleFaculty * 1.50;
-                const externalCover = externalWholesale > 0 ? Math.ceil((externalWholesale * 1.40) / 5) * 5 : 0;
+                // ตรวจสอบความถูกต้องของข้อมูลก่อนส่งไปยังฐานข้อมูล
+                if (!VALID_STATUSES.includes(status)) {
+                    showToast('สถานะที่เลือกไม่ถูกต้อง', 'error');
+                    return;
+                }
+                if (Number.isNaN(edition) || edition < 1 || Number.isNaN(pages) || pages < 1 || Number.isNaN(printQuantity) || printQuantity < 1) {
+                    showToast('กรุณากรอกพิมพ์ครั้งที่ จำนวนหน้า และจำนวนพิมพ์ให้ถูกต้อง (ต้องมากกว่าหรือเท่ากับ 1)', 'error');
+                    return;
+                }
+                if (Number.isNaN(unitCost) || unitCost < 0) {
+                    showToast('ต้นทุนต่อหน่วยต้องไม่น้อยกว่า 0', 'error');
+                    return;
+                }
 
-                const actualStudentPrice = parseFloat(document.getElementById('formActualStudentPrice').value) || studentPrice;
-                const actualPublicPrice = parseFloat(document.getElementById('formActualPublicPrice').value) || externalCover;
+                const pricing = computeBookPricing(printQuantity, unitCost);
+                const rawActualStudent = parseFloat(document.getElementById('formActualStudentPrice').value);
+                const rawActualPublic = parseFloat(document.getElementById('formActualPublicPrice').value);
+
+                const actualStudentPrice = Number.isFinite(rawActualStudent) ? rawActualStudent : pricing.studentPrice;
+                const actualPublicPrice = Number.isFinite(rawActualPublic) ? rawActualPublic : pricing.externalCover;
+
+                if (actualStudentPrice < 0 || actualPublicPrice < 0) {
+                    showToast('ราคาจำหน่ายจริงต้องไม่น้อยกว่า 0', 'error');
+                    return;
+                }
+
                 const remarks = document.getElementById('formRemarks').value.trim();
+
+                btnSave.disabled = true;
+                btnSave.innerText = 'กำลังบันทึก...';
 
                 const payload = {
                     calc_date: calcDate,
@@ -1728,12 +1965,12 @@ async function handleFormSubmit(e) {
                     pages: pages,
                     print_quantity: printQuantity,
                     unit_cost: unitCost,
-                    production_cost: productionCost,
-                    vat_amount: vatAmount,
-                    total_cost_with_vat: totalCostWithVat,
-                    wholesale_faculty_rounded: wholesaleFaculty,
-                    student_price_rounded: studentPrice,
-                    external_cover_rounded: externalCover,
+                    production_cost: pricing.productionCost,
+                    vat_amount: pricing.vatAmount,
+                    total_cost_with_vat: pricing.totalCostWithVat,
+                    wholesale_faculty_rounded: pricing.wholesaleFaculty,
+                    student_price_rounded: pricing.studentPrice,
+                    external_cover_rounded: pricing.externalCover,
                     actual_student_price: actualStudentPrice,
                     actual_public_price: actualPublicPrice,
                     remarks: remarks,
@@ -1754,16 +1991,16 @@ async function handleFormSubmit(e) {
                 showToast(bookId ? 'แก้ไขข้อมูลเรียบร้อยแล้ว' : 'เพิ่มรายการใหม่เรียบร้อยแล้ว', 'success');
                 closeModal('modalAdminForm');
                 await loadTextbooksData();
-
             } catch (err) {
                 console.error('Submit error:', err);
-                showToast('ไม่สามารถบันทึกข้อมูลได้: ' + err.message, 'error');
+                showToast('ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
             } finally {
                 btnSave.disabled = false;
                 btnSave.innerText = originalBtnText;
             }
-        }       
-function openFormModal(book = null) {
+        }
+
+        function openFormModal(book = null) {
             isManualActualPriceEdit = false;
             const form = document.getElementById('textbookForm');
             if (form) form.reset();
@@ -1785,7 +2022,7 @@ function openFormModal(book = null) {
                 document.getElementById('formPrintQuantity').value = book.print_quantity || '';
                 document.getElementById('formUnitCost').value = book.unit_cost || '';
                 document.getElementById('formRemarks').value = book.remarks || '';
-                
+
                 calculatePricing();
 
                 if (book.actual_student_price !== null && book.actual_student_price !== undefined) {
@@ -1799,18 +2036,140 @@ function openFormModal(book = null) {
             } else {
                 document.getElementById('formModalTitle').innerText = 'เพิ่มรายการตำราเรียนใหม่';
                 document.getElementById('formBookId').value = '';
-                const todayStr = new Date().toISOString().split('T')[0];
-                document.getElementById('formCalcDate').value = todayStr;
+                document.getElementById('formCalcDate').value = getThaiTodayDateString();
                 calculatePricing();
             }
 
             openModal('modalAdminForm');
         }
 
-        // ตรวจจับสถานะการล็อกอินผ่าน Supabase Auth โดยตรง
-        supabaseClient.auth.onAuthStateChange((event, session) => {
-            currentUser = session ? session.user : null;
-            updateUserUI(!!currentUser);
+        // ==========================================
+        // 9. ผูก Event Listeners ทั้งหมดแทน inline onclick/onkeyup/onchange
+        // ==========================================
+        function bindKeyboardActivation(element, callback) {
+            if (!element) return;
+            element.addEventListener('click', callback);
+            element.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    callback(e);
+                }
+            });
+        }
+
+        function bindEventListeners() {
+            // แถบเมนูด้านบน
+            bindKeyboardActivation(document.getElementById('brandLogoBtn'), () => switchTab('public'));
+            document.getElementById('btnTabPublic')?.addEventListener('click', () => switchTab('public'));
+            document.getElementById('btnTabAdmin')?.addEventListener('click', () => switchTab('admin'));
+            document.getElementById('btnLogoutCapsule')?.addEventListener('click', handleLogout);
+
+            // ปุ่มเปิดกราฟ Top 10 ทั้งสองหน้า
+            bindKeyboardActivation(document.getElementById('btnOpenPublicChart'), openChartModal);
+            bindKeyboardActivation(document.getElementById('btnOpenAdminChart'), openChartModal);
+
+            // ช่องค้นหาพร้อม Debounce และตัวกรองหน้า Public
+            const debouncedPublicFilter = debounce(() => filterPublicData(true), 200);
+            document.getElementById('publicSearchInput')?.addEventListener('input', debouncedPublicFilter);
+            ['publicYearFilter', 'publicDepartmentFilter', 'publicStatusFilter', 'publicSortFilter'].forEach(id => {
+                document.getElementById(id)?.addEventListener('change', () => filterPublicData(true));
+            });
+
+            // ช่องค้นหาพร้อม Debounce และตัวกรองหน้า Admin
+            const debouncedAdminFilter = debounce(() => filterAdminData(true), 200);
+            document.getElementById('adminSearchInput')?.addEventListener('input', debouncedAdminFilter);
+            ['adminYearFilter', 'adminDepartmentFilter', 'adminStatusFilter', 'adminSortFilter'].forEach(id => {
+                document.getElementById(id)?.addEventListener('change', () => filterAdminData(true));
+            });
+
+            // ฟอร์มล็อกอิน ฟอร์มตำราเรียน และปุ่มยืนยันลบ
+            document.getElementById('adminLoginForm')?.addEventListener('submit', handleLogin);
+            document.getElementById('btnOpenAddBook')?.addEventListener('click', () => openFormModal());
+            document.getElementById('textbookForm')?.addEventListener('submit', handleFormSubmit);
+            document.getElementById('formPrintQuantity')?.addEventListener('input', calculatePricing);
+            document.getElementById('formUnitCost')?.addEventListener('input', calculatePricing);
+            document.getElementById('btnConfirmDelete')?.addEventListener('click', handleConfirmDelete);
+            document.getElementById('modalChartYearFilter')?.addEventListener('change', renderTopCostChart);
+
+            // Event Delegation สำหรับแถวตารางหน้า Public (รองรับทั้งคลิกและคีย์บอร์ด)
+            const publicTbody = document.getElementById('publicTableBody');
+            if (publicTbody) {
+                const openPublicRow = (target) => {
+                    const row = target.closest('tr[data-id]');
+                    if (!row) return;
+                    const id = row.getAttribute('data-id');
+                    const book = allBooks.find(b => String(b.id) === String(id));
+                    if (book) openPublicDetailModal(book);
+                };
+                publicTbody.addEventListener('click', (e) => openPublicRow(e.target));
+                publicTbody.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openPublicRow(e.target);
+                    }
+                });
+            }
+
+            // Event Delegation สำหรับปุ่มจัดการในตารางหน้า Admin (PDF / แก้ไข / ลบ)
+            const adminTbody = document.getElementById('adminTableBody');
+            if (adminTbody) {
+                adminTbody.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-action][data-id]');
+                    if (!btn) return;
+                    const action = btn.getAttribute('data-action');
+                    const id = btn.getAttribute('data-id');
+
+                    if (action === 'pdf') downloadPDFById(id);
+                    else if (action === 'edit') openFormModalById(id);
+                    else if (action === 'delete') confirmDeleteById(id);
+                });
+            }
+
+            // Event Delegation สำหรับปุ่มแบ่งหน้าทั้งสองตาราง
+            document.getElementById('publicPagination')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-page]');
+                if (!btn || btn.disabled) return;
+                const page = parseInt(btn.getAttribute('data-page'), 10);
+                if (!Number.isNaN(page)) changePublicPage(page);
+            });
+
+            document.getElementById('adminPagination')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-page]');
+                if (!btn || btn.disabled) return;
+                const page = parseInt(btn.getAttribute('data-page'), 10);
+                if (!Number.isNaN(page)) changeAdminPage(page);
+            });
+        }
+
+        // ==========================================
+        // 10. เริ่มต้นการทำงานของระบบ
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            switchTab('public');
+            bindEventListeners();
+            setupModalAccessibility();
+            setupActualPriceManualListeners();
+            loadTextbooksData();
+
+            // ใช้ onAuthStateChange เป็นแหล่งเดียวในการติดตามสถานะล็อกอิน (ไม่เรียก getSession ซ้ำ)
+            if (supabaseClient) {
+                supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                    const prevUserId = currentUser ? currentUser.id : null;
+                    currentUser = session ? session.user : null;
+                    const nextUserId = currentUser ? currentUser.id : null;
+
+                    updateUserUI(!!currentUser);
+
+                    if (!isInitialAuthResolved) {
+                        isInitialAuthResolved = true;
+                        return;
+                    }
+
+                    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || prevUserId !== nextUserId) {
+                        await loadTextbooksData();
+                    }
+                });
+            }
         });
     </script>
 </body>
