@@ -7,6 +7,16 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co wss://iaqtzbkjpbwrwwgabnzy.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';">
     <title>PrintCalc - ระบบคำนวณราคาและต้นทุนสิ่งพิมพ์</title>
     
+    <!-- Preconnect & DNS-Prefetch: เชื่อมต่อล่วงหน้าไปยัง Supabase และ CDN เพื่อลดความหน่วงตอนเปิดหน้า -->
+    <link rel="preconnect" href="https://iaqtzbkjpbwrwwgabnzy.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://iaqtzbkjpbwrwwgabnzy.supabase.co">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -31,16 +41,14 @@
     </script>
     
     <!-- Google Fonts & FontAwesome -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
     
     <!-- Supabase JS Client (ล็อกเวอร์ชันชัดเจนแทนการใช้ @2 ลอยๆ) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     
-    <!-- Chart.js for Analytics (ล็อกเวอร์ชันชัดเจนและตัด html2pdf.js ที่ไม่ได้ใช้งานออก) -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <!-- Chart.js for Analytics (ใช้ defer เพื่อไม่ให้บล็อกการเรนเดอร์และการดึงข้อมูลตอนเปิดหน้า) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <style>
         body { font-family: 'Sarabun', sans-serif; }
@@ -221,7 +229,7 @@
 
                 <div id="publicLoading" class="p-8 sm:p-12 text-center text-slate-400">
                     <i class="fa-solid fa-circle-notch fa-spin text-2xl sm:text-3xl text-kmitl-orange mb-2"></i>
-                    <p class="text-xs sm:text-sm font-medium">กำลังโหลดข้อมูล...</p>
+                    <p id="publicLoadingText" class="text-xs sm:text-sm font-medium">กำลังโหลดข้อมูล...</p>
                 </div>
 
                 <div id="publicEmpty" class="hidden p-8 sm:p-12 text-center text-slate-400">
@@ -403,7 +411,7 @@
 
                     <div id="adminLoading" class="p-8 sm:p-12 text-center text-slate-400">
                         <i class="fa-solid fa-circle-notch fa-spin text-2xl sm:text-3xl text-kmitl-orange mb-2"></i>
-                        <p class="text-xs sm:text-sm font-medium">กำลังโหลดข้อมูล...</p>
+                        <p id="adminLoadingText" class="text-xs sm:text-sm font-medium">กำลังโหลดข้อมูล...</p>
                     </div>
                     <div id="adminEmpty" class="hidden p-8 sm:p-12 text-center text-slate-400">
                         <i class="fa-solid fa-folder-open text-3xl sm:text-4xl text-slate-300 mb-2"></i>
@@ -831,6 +839,7 @@
         const THAI_TIMEZONE = 'Asia/Bangkok';
         const FETCH_BATCH_SIZE = 1000;
         const ITEMS_PER_PAGE = 10;
+        const TEXTBOOKS_CACHE_KEY = 'printcalc_textbooks_cache_v1';
 
         // ตัวแปร State หลัก (คงชื่อเดิมเพื่อความเข้ากันได้ 100%)
         let allBooks = [];
@@ -845,6 +854,11 @@
         let isManualActualPriceEdit = false;
         let topCostChartInstance = null;
         let isInitialAuthResolved = false;
+
+        // ตัวแปรควบคุมการดึงข้อมูลไม่ให้ยิงซ้ำซ้อน (In-flight Lock & Queue)
+        let activeLoadPromise = null;
+        let hasQueuedReload = false;
+        let isLoggingOut = false;
 
         // สถานะสำหรับ Accessibility ของ Modal (Esc + Focus Trap)
         let activeModalId = null;
@@ -1114,9 +1128,13 @@
         }
 
         async function handleLogout() {
+            if (isLoggingOut) return;
+            isLoggingOut = true;
+
             // ล้างข้อมูลค้างในหน่วยความจำและ sessionStorage ก่อนออกจากระบบ
             try {
                 sessionStorage.removeItem('selectedBookData');
+                sessionStorage.removeItem(TEXTBOOKS_CACHE_KEY);
                 sessionStorage.clear();
             } catch (storageErr) {
                 console.error('SessionStorage cleanup error:', storageErr);
@@ -1125,7 +1143,9 @@
             allBooks = [];
             publicFilteredBooks = [];
             adminFilteredBooks = [];
+            const publicTbody = document.getElementById('publicTableBody');
             const adminTbody = document.getElementById('adminTableBody');
+            if (publicTbody) publicTbody.innerHTML = '';
             if (adminTbody) adminTbody.innerHTML = '';
 
             const loginForm = document.getElementById('adminLoginForm');
@@ -1137,12 +1157,16 @@
                 }
             } catch (err) {
                 console.error('Logout error:', err);
+            } finally {
+                currentUser = null;
+                updateUserUI(false);
+                showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
+                try {
+                    await loadTextbooksData({ force: true });
+                } finally {
+                    isLoggingOut = false;
+                }
             }
-
-            currentUser = null;
-            updateUserUI(false);
-            showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
-            await loadTextbooksData();
         }
 
         function switchTab(tab) {
@@ -1168,7 +1192,7 @@
         }
 
         // ==========================================
-        // 5. การดึงข้อมูลจาก Supabase (รองรับเกิน 1,000 แถว) และการเรียงลำดับ
+        // 5. การดึงข้อมูลจาก Supabase (ป้องกันยิงซ้ำ, รองรับเกิน 1,000 แถว, และลดความหน่วง)
         // ==========================================
         function getYearFromCalcDate(book) {
             const rawDate = book.calc_date || book.created_at;
@@ -1207,30 +1231,104 @@
             });
         }
 
-        // ดึงข้อมูลแบบแบ่งชุดทีละ 1,000 แถว เพื่อไม่ให้ข้อมูลถูกตัดเมื่อมีเกิน 1,000 รายการ
-        async function fetchAllTextbooks() {
-            let from = 0;
-            let combined = [];
-
-            while (true) {
-                const { data, error } = await supabaseClient
-                    .from('textbooks')
-                    .select('*')
-                    .order('id', { ascending: true })
-                    .range(from, from + FETCH_BATCH_SIZE - 1);
-
-                if (error) throw error;
-                if (!data || data.length === 0) break;
-
-                combined = combined.concat(data);
-                if (data.length < FETCH_BATCH_SIZE) break;
-                from += FETCH_BATCH_SIZE;
+        // อ่านและบันทึกข้อมูลแคชใน sessionStorage เพื่อเปิดหน้าได้ทันทีโดยไม่ต้องรอฐานข้อมูลตื่น
+        function readBooksCache() {
+            try {
+                const raw = sessionStorage.getItem(TEXTBOOKS_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : null;
+            } catch (err) {
+                return null;
             }
-
-            return combined;
         }
 
-        async function loadTextbooksData() {
+        function writeBooksCache(books) {
+            try {
+                sessionStorage.setItem(TEXTBOOKS_CACHE_KEY, JSON.stringify(books));
+            } catch (err) {
+                // ข้ามกรณีพื้นที่ sessionStorage เต็มหรือไม่รองรับ
+            }
+        }
+
+        function applyBooksToUI(books, resetPage = true) {
+            allBooks = Array.isArray(books) ? [...books] : [];
+            sortBooksByBookCodeDesc(allBooks);
+
+            publicFilteredBooks = [...allBooks];
+            adminFilteredBooks = [...allBooks];
+
+            populateYearDropdown(allBooks);
+            populateDepartmentDropdown(allBooks);
+            filterPublicData(resetPage);
+            filterAdminData(resetPage);
+            updateStats(allBooks);
+        }
+
+        function setLoadingIndicatorsVisible(visible, message = 'กำลังโหลดข้อมูล...') {
+            const publicLoading = document.getElementById('publicLoading');
+            const adminLoading = document.getElementById('adminLoading');
+            const publicLoadingText = document.getElementById('publicLoadingText');
+            const adminLoadingText = document.getElementById('adminLoadingText');
+
+            if (publicLoadingText) publicLoadingText.textContent = message;
+            if (adminLoadingText) adminLoadingText.textContent = message;
+
+            if (visible) {
+                // ล้างแถวตารางและซ่อนตัวแบ่งหน้าก่อนแสดงตัวหมุนโหลด เพื่อไม่ให้ตัวหมุนค้างอยู่ใต้ตาราง
+                const publicTbody = document.getElementById('publicTableBody');
+                const adminTbody = document.getElementById('adminTableBody');
+                if (publicTbody) publicTbody.innerHTML = '';
+                if (adminTbody) adminTbody.innerHTML = '';
+
+                document.getElementById('publicPagination')?.classList.add('hidden');
+                document.getElementById('adminPagination')?.classList.add('hidden');
+                document.getElementById('publicEmpty')?.classList.add('hidden');
+                document.getElementById('adminEmpty')?.classList.add('hidden');
+
+                publicLoading?.classList.remove('hidden');
+                adminLoading?.classList.remove('hidden');
+            } else {
+                publicLoading?.classList.add('hidden');
+                adminLoading?.classList.add('hidden');
+            }
+        }
+
+        // ดึงข้อมูลแบบแบ่งชุดทีละ 1,000 แถว พร้อมลองใหม่ 1 ครั้งอัตโนมัติหากฐานข้อมูลกำลังตื่น (Cold Start)
+        async function fetchAllTextbooks() {
+            const runQuery = async () => {
+                let from = 0;
+                let combined = [];
+
+                while (true) {
+                    const { data, error } = await supabaseClient
+                        .from('textbooks')
+                        .select('*')
+                        .order('id', { ascending: true })
+                        .range(from, from + FETCH_BATCH_SIZE - 1);
+
+                    if (error) throw error;
+                    if (!data || data.length === 0) break;
+
+                    combined = combined.concat(data);
+                    if (data.length < FETCH_BATCH_SIZE) break;
+                    from += FETCH_BATCH_SIZE;
+                }
+
+                return combined;
+            };
+
+            try {
+                return await runQuery();
+            } catch (firstErr) {
+                // รอ 600ms แล้วลองเชื่อมต่อใหม่อีก 1 ครั้งเผื่อกรณีเครือข่ายสะดุดหรือ Cold Start
+                await new Promise(resolve => setTimeout(resolve, 600));
+                return await runQuery();
+            }
+        }
+
+        async function loadTextbooksData(options = {}) {
+            const { force = false, silent = false } = options;
             const publicLoading = document.getElementById('publicLoading');
             const adminLoading = document.getElementById('adminLoading');
 
@@ -1242,32 +1340,60 @@
                 return;
             }
 
-            try {
-                publicLoading.classList.remove('hidden');
-                adminLoading.classList.remove('hidden');
-                document.getElementById('publicEmpty').classList.add('hidden');
-                document.getElementById('adminEmpty').classList.add('hidden');
-
-                const data = await fetchAllTextbooks();
-
-                allBooks = data || [];
-                sortBooksByBookCodeDesc(allBooks);
-
-                publicFilteredBooks = [...allBooks];
-                adminFilteredBooks = [...allBooks];
-
-                populateYearDropdown(allBooks);
-                populateDepartmentDropdown(allBooks);
-                filterPublicData(true);
-                filterAdminData(true);
-                updateStats(allBooks);
-            } catch (err) {
-                console.error('Error fetching textbooks:', err);
-                showToast('ไม่สามารถดึงข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
-            } finally {
-                publicLoading.classList.add('hidden');
-                adminLoading.classList.add('hidden');
+            // ตัวล็อกป้องกันการยิงดึงข้อมูลซ้ำซ้อน (Single-Flight Lock)
+            if (activeLoadPromise) {
+                if (force) {
+                    hasQueuedReload = true;
+                }
+                return activeLoadPromise;
             }
+
+            // หากเปิดหน้าครั้งแรกและมีข้อมูลแคชใน sessionStorage ให้แสดงผลทันทีและอัปเดตเบื้องหลังแบบไม่แสดงตัวหมุนทับ
+            let isBackgroundRefresh = silent;
+            if (!force && allBooks.length === 0) {
+                const cachedBooks = readBooksCache();
+                if (cachedBooks && cachedBooks.length > 0) {
+                    applyBooksToUI(cachedBooks, true);
+                    setLoadingIndicatorsVisible(false);
+                    isBackgroundRefresh = true;
+                }
+            }
+
+            let slowConnectionTimer = null;
+
+            activeLoadPromise = (async () => {
+                try {
+                    if (!isBackgroundRefresh) {
+                        setLoadingIndicatorsVisible(true, 'กำลังโหลดข้อมูล...');
+                        // หากฐานข้อมูล Supabase ใช้เวลาตื่นเกิน 3.5 วินาที ให้แจ้งสถานะให้ผู้ใช้ทราบ
+                        slowConnectionTimer = setTimeout(() => {
+                            setLoadingIndicatorsVisible(true, 'กำลังเชื่อมต่อฐานข้อมูล กรุณารอสักครู่...');
+                        }, 3500);
+                    }
+
+                    const data = await fetchAllTextbooks();
+                    writeBooksCache(data || []);
+                    applyBooksToUI(data || [], !isBackgroundRefresh);
+                } catch (err) {
+                    console.error('Error fetching textbooks:', err);
+                    if (allBooks.length === 0) {
+                        showToast('ไม่สามารถดึงข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
+                    }
+                } finally {
+                    if (slowConnectionTimer) {
+                        clearTimeout(slowConnectionTimer);
+                    }
+                    setLoadingIndicatorsVisible(false);
+                    activeLoadPromise = null;
+
+                    if (hasQueuedReload) {
+                        hasQueuedReload = false;
+                        await loadTextbooksData({ force: true, silent: allBooks.length > 0 });
+                    }
+                }
+            })();
+
+            return activeLoadPromise;
         }
 
         function populateYearDropdown(books) {
@@ -1816,7 +1942,7 @@
                 deleteTargetId = null;
                 showToast('ลบรายการเรียบร้อยแล้ว', 'success');
                 closeModal('modalDeleteConfirm');
-                await loadTextbooksData();
+                await loadTextbooksData({ force: true, silent: true });
             } catch (err) {
                 console.error('Delete error:', err);
                 showToast('เกิดข้อผิดพลาดในการลบข้อมูล กรุณาลองใหม่อีกครั้ง', 'error');
@@ -1990,7 +2116,7 @@
 
                 showToast(bookId ? 'แก้ไขข้อมูลเรียบร้อยแล้ว' : 'เพิ่มรายการใหม่เรียบร้อยแล้ว', 'success');
                 closeModal('modalAdminForm');
-                await loadTextbooksData();
+                await loadTextbooksData({ force: true, silent: true });
             } catch (err) {
                 console.error('Submit error:', err);
                 showToast('ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
@@ -2151,7 +2277,7 @@
             setupActualPriceManualListeners();
             loadTextbooksData();
 
-            // ใช้ onAuthStateChange เป็นแหล่งเดียวในการติดตามสถานะล็อกอิน (ไม่เรียก getSession ซ้ำ)
+            // ดักจับสถานะล็อกอินโดยรีโหลดข้อมูลเฉพาะเมื่อสถานะผู้ใช้งานเปลี่ยนจริงเท่านั้น (ป้องกัน SIGNED_IN ซ้ำหลัง INITIAL_SESSION)
             if (supabaseClient) {
                 supabaseClient.auth.onAuthStateChange(async (event, session) => {
                     const prevUserId = currentUser ? currentUser.id : null;
@@ -2165,8 +2291,15 @@
                         return;
                     }
 
-                    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || prevUserId !== nextUserId) {
-                        await loadTextbooksData();
+                    // ข้ามเหตุการณ์รีเฟรชโทเคนหรือ SIGNED_IN ซ้ำของบัญชีเดิมที่ล็อกอินอยู่แล้ว
+                    if (event === 'TOKEN_REFRESHED' || prevUserId === nextUserId) {
+                        return;
+                    }
+
+                    if (event === 'SIGNED_IN') {
+                        await loadTextbooksData({ force: true, silent: allBooks.length > 0 });
+                    } else if (event === 'SIGNED_OUT' && !isLoggingOut) {
+                        await loadTextbooksData({ force: true });
                     }
                 });
             }
