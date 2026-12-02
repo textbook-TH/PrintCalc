@@ -3,9 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Content Security Policy: จำกัดแหล่งโหลดสคริปต์ สไตล์ ฟอนต์ และการเชื่อมต่อเฉพาะโดเมนที่อนุญาต -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co wss://iaqtzbkjpbwrwwgabnzy.supabase.co https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self';">
+    <!-- Content Security Policy: จำกัดแหล่งโหลดสคริปต์ สไตล์ ฟอนต์ และการเชื่อมต่อเฉพาะโดเมนที่อนุญาต
+         สำคัญ: อนุญาตเฉพาะ inline script 3 ชุดในไฟล์นี้ด้วยค่า sha256 (ไม่ใช้ 'unsafe-inline')
+         หากแก้ไขโค้ด JavaScript ในไฟล์นี้ ต้องคำนวณ sha256 ใหม่ มิฉะนั้นสคริปต์จะไม่ทำงาน
+         (ทางลัดชั่วคราว: เพิ่ม 'unsafe-inline' กลับเข้าไปใน script-src และลบค่า sha256 ออก) -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hMT5Layfa3nLTAgIRokxlw8WK4BD983RIV9u86Uj7yk=' 'sha256-phs/x10wUQRYwmbh24Djy6yIu4ODsSJSlB3INunz2oc=' 'sha256-CteOnp4Za2k1au3ua7vSn8PTjigB5DblZl6+unNSlEU=' 'sha256-QhO5t/8Yk0ja4LPD1kmhapITHK6QiENft+m3PzDXeio=' 'sha256-tftgV0aKCJka2GR/E6Qd0VkER+p84sNngsSRa+CunW8=' 'sha256-xD7el+X46aAGHpZ8f56fBDq7NhoIcgzxmvmx23406Xs=' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; img-src 'self' data: blob:; connect-src 'self' https://iaqtzbkjpbwrwwgabnzy.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; manifest-src 'self'; upgrade-insecure-requests;">
+    <!-- ไม่ส่ง URL เต็มของหน้า (ซึ่งมี id หนังสือ) ไปยังโดเมนภายนอก -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>ตารางคำนวณต้นทุนและราคาจำหน่ายหนังสือ - CostSheet</title>
+
+    <!-- กันการฝังเอกสารต้นทุนใน iframe ของเว็บไซต์อื่น (Clickjacking) -->
+    <script>
+        (function () {
+            if (window.top === window.self) return;
+            var sameOrigin = false;
+            try { sameOrigin = !!window.top.location.href; } catch (e) { sameOrigin = false; }
+            if (sameOrigin) return;
+            document.documentElement.style.display = 'none';
+            try { window.top.location.replace(window.self.location.href); } catch (e) { /* ถูกบล็อก: คงซ่อนหน้าไว้ */ }
+        })();
+    </script>
+
+    <!-- เชื่อมต่อล่วงหน้าไปยังฐานข้อมูลเพื่อลดเวลารอเปิดเอกสาร -->
+    <link rel="preconnect" href="https://iaqtzbkjpbwrwwgabnzy.supabase.co" crossorigin>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -67,6 +87,16 @@
             font-size: 0.825rem;
         }
 
+        /* โหมดวัดขนาดเนื้อหาก่อนพิมพ์ (ใช้ชั่วคราวในหน่วยมิลลิวินาที ผู้ใช้ไม่เห็น) */
+        .print-measure {
+            width: 210mm !important;
+            max-width: 210mm !important;
+            height: auto !important;
+            min-height: 0 !important;
+            padding: 10mm 12mm !important;
+            box-sizing: border-box !important;
+        }
+
         /* บังคับพิมพ์สีพื้นหลัง & จัดหน้าให้อยู่ใน A4 ใบเดียวแบบ 100% */
         @media print {
             * {
@@ -84,16 +114,25 @@
                 height: 297mm !important;
                 overflow: hidden !important;
             }
+            /* ย่อทั้งหน้าอัตโนมัติเมื่อเนื้อหายาวเกิน A4 (--print-fit คำนวณจาก JavaScript ก่อนพิมพ์, ปกติ = 1)
+               ใช้ zoom และหารขนาดด้วยตัวคูณ เพื่อให้ขนาดจริงบนกระดาษเท่ากับ 210 x 297 มม. เสมอ */
             .page-container {
                 box-shadow: none !important;
                 border: none !important;
                 border-radius: 0 !important;
-                padding: 10mm 12mm !important;
-                width: 210mm !important;
-                height: 297mm !important;
-                max-width: 210mm !important;
-                max-height: 297mm !important;
+                margin: 0 !important;
+                zoom: var(--print-fit, 1);
+                padding: calc(10mm / var(--print-fit, 1)) calc(12mm / var(--print-fit, 1)) !important;
+                width: calc(210mm / var(--print-fit, 1)) !important;
+                height: calc(296.5mm / var(--print-fit, 1)) !important;
+                max-width: none !important;
+                max-height: none !important;
                 box-sizing: border-box !important;
+                overflow: hidden !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                break-after: avoid;
+                page-break-after: avoid;
             }
             @page {
                 size: A4 portrait;
@@ -387,8 +426,41 @@
             return (num !== null && num > 0) ? num : null;
         }
 
+        // ปัดขึ้นตามขั้น (5 บาท) โดยตัดเศษทศนิยมลอยตัวก่อน (สูตรเดียวกับ index.html)
         function roundUpToStep(value, step = PRICING_CONFIG.ROUNDING_STEP) {
-            return value > 0 ? Math.ceil(value / step) * step : 0;
+            if (!(value > 0)) return 0;
+            const units = Math.round((value / step) * 1e6) / 1e6;
+            return Math.ceil(units) * step;
+        }
+
+        // แปลง error object ให้อ่านได้ใน Console (แทน [object Object]) โดยไม่แสดงข้อมูลผู้ใช้/อีเมล
+        function describeError(err) {
+            if (!err) return 'unknown error';
+            if (typeof err === 'string') return err;
+            const parts = [];
+            if (err.code) parts.push(`code=${err.code}`);
+            if (err.status) parts.push(`status=${err.status}`);
+            if (err.message) parts.push(`message=${err.message}`);
+            if (err.details) parts.push(`details=${err.details}`);
+            if (err.hint) parts.push(`hint=${err.hint}`);
+            return parts.length > 0 ? parts.join(' | ') : String(err);
+        }
+
+        // แปลงวันที่ YYYY-MM-DD เป็น วัน/เดือน/พ.ศ. ให้ตรงกับรูปแบบวันที่พิมพ์
+        function formatThaiShortDate(value) {
+            if (!value) return '-';
+            const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (!match) return String(value);
+            const year = parseInt(match[1], 10);
+            const month = parseInt(match[2], 10);
+            const day = parseInt(match[3], 10);
+            if (!year || !month || !day) return String(value);
+            return `${day}/${month}/${year + 543}`;
+        }
+
+        // ตรวจรูปแบบ id ก่อนยิงคำขอ (รองรับทั้งตัวเลขและ UUID)
+        function isValidBookId(id) {
+            return typeof id === 'string' && id.length > 0 && id.length <= 64 && /^[A-Za-z0-9-]+$/.test(id);
         }
 
         function formatCurrency(val) {
@@ -436,7 +508,7 @@
                     return `${day}/${month}/${year + 543}`;
                 }
             } catch (err) {
-                console.error('Thai date format error:', err);
+                console.error('Thai date format error:', describeError(err));
             }
 
             const today = new Date();
@@ -486,7 +558,7 @@
             const fullAuthor = academicPrefix + (book.author || '');
 
             setSafeText('pdfTitle', book.title || 'ไม่ระบุชื่อหนังสือ');
-            setSafeText('pdfCalcDate', book.calc_date || '-');
+            setSafeText('pdfCalcDate', formatThaiShortDate(book.calc_date));
             setSafeText('pdfBookCode', book.book_code || '-');
             setSafeText('pdfAuthor', fullAuthor.trim() || '-');
             setSafeText('pdfDepartment', book.department || '-');
@@ -495,7 +567,7 @@
             setSafeText('pdfPages', book.pages ? `${book.pages} หน้า` : '-');
             setSafeText('pdfIsbn', book.isbn || '-');
             setSafeText('pdfPrintQuantity', book.print_quantity ? `${formatInt(book.print_quantity)} เล่ม` : '-');
-            setSafeText('pdfStatus', book.status || 'จัดพิมพ์เสร็จสิ้น');
+            setSafeText('pdfStatus', book.status || '-');
 
             // 1. คำนวณต้นทุนการผลิตและ VAT 7%
             const printQuantity = toValidNumber(book.print_quantity) || 0;
@@ -572,20 +644,64 @@
             if (btnClose) {
                 btnClose.addEventListener('click', () => {
                     window.close();
+                    // หากเปิดหน้านี้จากลิงก์โดยตรง เบราว์เซอร์จะไม่ยอมปิด: กลับไปหน้าหลักแทน
+                    setTimeout(() => {
+                        if (!window.closed) window.location.href = './index.html';
+                    }, 300);
                 });
             }
 
             if (btnPrint) {
-                btnPrint.addEventListener('click', () => {
-                    if (!isAuthorized) return;
+                btnPrint.addEventListener('click', async () => {
+                    if (!isAuthorized || btnPrint.disabled) return;
+                    // รอฟอนต์โหลดครบก่อนพิมพ์ เพื่อให้ขนาดตัวอักษร/การจัดหน้าถูกต้อง
+                    try {
+                        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+                    } catch (err) { /* ข้าม */ }
+                    fitPageToA4();
                     window.print();
                 });
+            }
+
+            // รองรับกรณีกด Ctrl+P จากเบราว์เซอร์โดยตรง
+            window.addEventListener('beforeprint', fitPageToA4);
+            window.addEventListener('afterprint', () => {
+                document.documentElement.style.removeProperty('--print-fit');
+            });
+        }
+
+        // คำนวณตัวย่อให้เอกสารพอดีกระดาษ A4 หน้าเดียว (ถ้าพอดีอยู่แล้วคงขนาดเดิม 100%)
+        function fitPageToA4() {
+            const page = document.querySelector('.page-container');
+            if (!page) return;
+            const root = document.documentElement;
+            root.style.removeProperty('--print-fit');
+
+            page.classList.add('print-measure');
+            const contentHeight = page.scrollHeight;
+            page.classList.remove('print-measure');
+
+            const a4HeightPx = (296.5 * 96) / 25.4; // 296.5 มม. ในหน่วย CSS px
+            if (!(contentHeight > 0)) return;
+            if (contentHeight <= a4HeightPx) return; // พอดีอยู่แล้ว ไม่ย่อ
+
+            const scale = Math.max(0.6, Math.floor((a4HeightPx / contentHeight) * 1000) / 1000);
+            root.style.setProperty('--print-fit', String(scale));
+        }
+
+        function clearLegacySelectedBook() {
+            // index.html ไม่ส่งข้อมูลผ่าน sessionStorage แล้ว: ล้างค่าเก่าที่อาจค้างอยู่
+            try {
+                sessionStorage.removeItem('selectedBookData');
+            } catch (storageErr) {
+                console.error('SessionStorage cleanup error:', describeError(storageErr));
             }
         }
 
         async function initializeCostSheet() {
             bindToolbarEvents();
             setPrintEnabled(false);
+            clearLegacySelectedBook();
 
             // ตรวจสอบกรณี CDN ของ Supabase JS โหลดไม่สำเร็จ
             if (!supabaseClient) {
@@ -593,67 +709,64 @@
                 return;
             }
 
-            // บังคับตรวจสอบสถานะการล็อกอินเจ้าหน้าที่ก่อนแสดงเอกสารต้นทุน (แผนเฟส 1 ข้อ 5)
+            // ตรวจรูปแบบ id ก่อน เพื่อไม่ยิงคำขอไปฐานข้อมูลโดยไม่จำเป็น
+            const urlParams = new URLSearchParams(window.location.search);
+            const bookId = (urlParams.get('id') || '').trim();
+            if (!isValidBookId(bookId)) {
+                clearDocumentData('ไม่พบข้อมูลรายการหนังสือที่เลือก กรุณาเปิดเอกสารจากปุ่ม PDF ในหน้าเจ้าหน้าที่');
+                return;
+            }
+
+            // ยืนยันสิทธิ์เจ้าหน้าที่กับเซิร์ฟเวอร์ด้วย getUser() (getSession อ่านจากเครื่องอย่างเดียว)
             try {
-                const { data: { session }, error: authError } = await supabaseClient.auth.getSession();
-                if (authError || !session || !session.user) {
-                    try {
-                        sessionStorage.removeItem('selectedBookData');
-                    } catch (storageErr) {
-                        console.error('SessionStorage cleanup error:', storageErr);
+                const { data: userData, error: authError } = await supabaseClient.auth.getUser();
+                if (authError || !userData || !userData.user) {
+                    const status = authError && authError.status ? Number(authError.status) : 0;
+                    if (authError && (status === 0 || status >= 500)) {
+                        console.error('Auth verification error:', describeError(authError));
+                        clearDocumentData('ไม่สามารถตรวจสอบสิทธิ์ผู้ใช้งานได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง');
+                    } else {
+                        clearDocumentData('ไม่มีสิทธิ์เข้าถึง: กรุณาเข้าสู่ระบบเจ้าหน้าที่ผ่านหน้าหลักก่อนเปิดดูเอกสารต้นทุน');
                     }
-                    clearDocumentData('ไม่มีสิทธิ์เข้าถึง: กรุณาเข้าสู่ระบบเจ้าหน้าที่ผ่านหน้าหลักก่อนเปิดดูเอกสารต้นทุน');
                     return;
                 }
             } catch (err) {
-                console.error('Auth verification error:', err);
+                console.error('Auth verification error:', describeError(err));
                 clearDocumentData('ไม่สามารถตรวจสอบสิทธิ์ผู้ใช้งานได้ กรุณาลองใหม่อีกครั้ง');
                 return;
             }
 
             // ติดตามกรณีเจ้าหน้าที่ออกจากระบบจากอีกแท็บหนึ่ง ให้ล้างหน้าเอกสารทันที
+            // (callback ไม่ใช้ async/await กับคำสั่ง Supabase เพื่อป้องกัน deadlock)
             supabaseClient.auth.onAuthStateChange((event, session) => {
                 if (event === 'SIGNED_OUT' || !session) {
-                    try {
-                        sessionStorage.removeItem('selectedBookData');
-                    } catch (storageErr) {
-                        console.error('SessionStorage cleanup error:', storageErr);
-                    }
+                    clearLegacySelectedBook();
                     clearDocumentData('ออกจากระบบแล้ว: กรุณาเข้าสู่ระบบเจ้าหน้าที่ใหม่เพื่อดูเอกสารต้นทุน');
                 }
             });
 
-            const urlParams = new URLSearchParams(window.location.search);
-            const bookId = urlParams.get('id');
+            // ดึงข้อมูลล่าสุดจากตาราง textbooks ตาม id (1 คำขอ) ตามสิทธิ์ RLS
             let bookData = null;
-
-            // อ่านข้อมูลจาก sessionStorage เฉพาะเมื่อ id ตรงกับ Query Parameter (ป้องกันข้อมูลเล่มเก่าค้าง)
             try {
-                const stored = sessionStorage.getItem('selectedBookData');
-                if (stored) {
-                    const parsed = JSON.parse(stored);
-                    if (parsed && (!bookId || String(parsed.id) === String(bookId))) {
-                        bookData = parsed;
-                    }
-                }
-            } catch (e) {
-                console.error('Session storage read error:', e);
-            }
+                const { data, error } = await supabaseClient
+                    .from('textbooks')
+                    .select('*')
+                    .eq('id', bookId)
+                    .maybeSingle();
 
-            // หากไม่มีใน sessionStorage หรือ id ไม่ตรง ให้ดึงจาก Supabase ตาราง textbooks โดยตรง
-            if (!bookData && bookId) {
-                try {
-                    const { data, error } = await supabaseClient
-                        .from('textbooks')
-                        .select('*')
-                        .eq('id', bookId)
-                        .single();
-
-                    if (error) throw error;
-                    bookData = data;
-                } catch (err) {
-                    console.error('Error fetching book by ID:', err);
+                if (error) throw error;
+                bookData = data;
+            } catch (err) {
+                console.error('Error fetching book by ID:', describeError(err));
+                const code = err && err.code ? String(err.code) : '';
+                if (code === '42501' || code === 'PGRST301') {
+                    clearDocumentData('ไม่มีสิทธิ์เข้าถึงข้อมูลรายการนี้ กรุณาเข้าสู่ระบบเจ้าหน้าที่ใหม่อีกครั้ง');
+                } else if (!code) {
+                    clearDocumentData('ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้าใหม่');
+                } else {
+                    clearDocumentData('ไม่สามารถดึงข้อมูลรายการหนังสือได้ กรุณาลองใหม่อีกครั้ง');
                 }
+                return;
             }
 
             if (bookData) {
@@ -661,7 +774,7 @@
                 renderData(bookData);
                 setPrintEnabled(true);
             } else {
-                clearDocumentData('ไม่พบข้อมูลรายการหนังสือที่เลือก');
+                clearDocumentData('ไม่พบข้อมูลรายการหนังสือที่เลือก (อาจถูกลบไปแล้ว)');
             }
         }
 
